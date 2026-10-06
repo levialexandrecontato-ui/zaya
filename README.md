@@ -34,7 +34,7 @@ O lint exige zero warnings. Erros de TypeScript não são ignorados. O workflow 
 
 ## GitHub
 
-Repositório privado: [Monstrolev/zaya-fest](https://github.com/Monstrolev/zaya-fest). Branch principal: `main`.
+Destino de versionamento: [levialexandrecontato-ui/zaya](https://github.com/levialexandrecontato-ui/zaya). Branch principal: `main`. O envio para esse destino aguarda autenticação com acesso ao repositório.
 
 `.gitignore` exclui arquivos de ambiente, chaves privadas, dependências, builds, logs, temporários, resultados de testes e `.vercel`. Somente `.env.example`, com valores fictícios, deve ser versionado. As credenciais reais ficam no ambiente local ou no painel da Vercel.
 
@@ -69,7 +69,7 @@ O comando carrega os arquivos de ambiente como o Next.js e consulta o endpoint d
 
 ## Vercel
 
-Importe `Monstrolev/zaya-fest` em uma conta/equipe autorizada, concedendo acesso ao repositório privado:
+Importe `levialexandrecontato-ui/zaya` em uma conta/equipe autorizada, concedendo acesso ao repositório:
 
 - Framework: **Next.js**.
 - Root Directory: raiz do repositório.
