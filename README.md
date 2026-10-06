@@ -34,7 +34,7 @@ O lint exige zero warnings. Erros de TypeScript não são ignorados. O workflow 
 
 ## GitHub
 
-Destino de versionamento: [levialexandrecontato-ui/zaya](https://github.com/levialexandrecontato-ui/zaya). Branch principal: `main`. O envio para esse destino aguarda autenticação com acesso ao repositório.
+Repositório: [levialexandrecontato-ui/zaya](https://github.com/levialexandrecontato-ui/zaya). Branch principal: `main`.
 
 `.gitignore` exclui arquivos de ambiente, chaves privadas, dependências, builds, logs, temporários, resultados de testes e `.vercel`. Somente `.env.example`, com valores fictícios, deve ser versionado. As credenciais reais ficam no ambiente local ou no painel da Vercel.
 
