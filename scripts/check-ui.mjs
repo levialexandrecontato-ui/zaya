@@ -1,0 +1,103 @@
+import { chromium } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+await mkdir("test-results", { recursive: true });
+const results = [];
+const errors = [];
+const page = await browser.newPage();
+page.on("pageerror", error => errors.push(error.message));
+page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+page.on("requestfailed", request => errors.push(`Request failed: ${request.url()}`));
+page.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/rota-inexistente-qa")) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
+const base = process.env.PREVIEW_URL || "http://127.0.0.1:3000";
+try {
+  for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const response = await page.goto(base, { waitUntil: "domcontentloaded" });
+    assert.equal(response.status(), 200);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator(".hero-photo img").waitFor();
+    await page.evaluate(async () => {
+      const images = [...document.images].filter(image => !image.closest("dialog"));
+      images.forEach(image => { image.loading = "eager"; });
+      await Promise.all(images.map(image => image.decode()));
+    });
+    const metrics = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      images: [...document.images].filter(image => !image.closest("dialog") && (!image.complete || !image.naturalWidth)).map(image => image.src),
+    }));
+    assert.ok(metrics.document <= width, `Overflow at ${width}: ${metrics.document}`);
+    assert.equal(metrics.images.length, 0, `Images failed at ${width}: ${metrics.images}`);
+    const clippedLabels = await page.locator(".category-label").evaluateAll(items => items.filter(element => element.scrollWidth > element.clientWidth).map(element => element.textContent));
+    assert.deepEqual(clippedLabels, [], `Category labels clipped at ${width}`);
+    await page.screenshot({ path: `test-results/home-${width}.png`, fullPage: true });
+    results.push({ width, overflow: false, images: "ok" });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("navigation", { name: "Menu principal mobile" }).getByRole("link", { name: "Como funciona" }).click();
+  assert.equal(await page.getByRole("button", { name: "Abrir menu" }).getAttribute("aria-expanded"), "false");
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.getByRole("button", { name: "Abrir menu" }).getAttribute("aria-expanded"), "false");
+  await page.getByRole("button", { name: "Para quando é sua festa?" }).click();
+  const dateDialog = page.getByRole("dialog", { name: "Quando vamos comemorar?" });
+  await dateDialog.getByLabel("Data da festa").fill("2027-12-18");
+  await dateDialog.getByRole("button", { name: "Explorar decorações" }).click();
+  assert.equal(await dateDialog.isVisible(), false);
+  assert.ok(await page.getByRole("button", { name: "18 de dezembro de 2027" }).count());
+  await page.getByRole("button", { name: "Ver detalhes", exact: true }).first().click();
+  const productDialog = page.getByRole("dialog", { name: "Kit Marie", exact: true });
+  assert.equal(await productDialog.isVisible(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await productDialog.isVisible(), false);
+  await page.getByRole("link", { name: "Ver decorações Teen" }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".product-card").length === 1);
+  assert.equal(await page.locator(".product-card").count(), 1);
+  assert.equal(await page.locator(".product-card h3").innerText(), "Kit 15 Anos");
+  await page.getByRole("button", { name: "Casal", exact: true }).click();
+  await page.locator(".empty-products").waitFor({ state: "visible" });
+  assert.equal(await page.locator(".empty-products").isVisible(), true);
+  await page.getByRole("button", { name: "Todas", exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".product-card").length === 4);
+  await page.locator(".product-track").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Próximas decorações" }).click();
+  await page.waitForFunction(() => document.querySelector(".product-track").scrollLeft > 0);
+  assert.ok(await page.locator(".category-track").evaluate(element => element.scrollWidth > element.clientWidth));
+  await page.locator(".category-track").evaluate(element => { element.scrollLeft = element.scrollWidth; });
+  assert.ok(await page.locator(".category-track").evaluate(element => element.scrollLeft > 0));
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Buscar decorações", exact: true }).filter({ visible: true }).click();
+  await page.getByLabel("Qual tema você procura?").fill("Stitch");
+  assert.equal(await page.locator(".search-results a").count(), 1);
+  await page.locator(".search-results a").click();
+  assert.ok(page.url().endsWith("#produto-stitch"));
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Minha reserva", exact: true }).filter({ visible: true }).click();
+  assert.equal(await page.getByRole("dialog", { name: "Sua próxima comemoração" }).isVisible(), true);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Pular para o conteúdo");
+  assert.notEqual(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), "none");
+  await page.locator(".category-card").first().hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".category-card img")).transform !== "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
+  await page.locator("body").evaluate(element => { element.style.fontSize = "200%"; document.documentElement.style.fontSize = "200%"; });
+  const zoomOverflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  assert.equal(zoomOverflow, false, "Overflow with enlarged text");
+  const missing = await page.request.get(`${base}/rota-inexistente-qa`);
+  assert.equal(missing.status(), 404);
+  assert.deepEqual(errors, []);
+  await writeFile("test-results/report.json", JSON.stringify({ results, interactions: "passed", keyboard: "passed", reducedMotion: "passed", enlargedText: "passed", errors }, null, 2));
+  console.log(JSON.stringify({ viewports: results.length, interactions: "passed", errors }, null, 2));
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+const title = "Zaya Fest | Decoração de Festas em Jacareí";
+const description = "Kits de decoração para festas e momentos especiais em Jacareí - SP.";
+
+export const metadata: Metadata = {
+  title, description,
+  openGraph: { title, description, locale: "pt_BR", type: "website", siteName: "Zaya Fest" },
+  icons: { icon: "/icon.svg" },
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="pt-BR"><body><a className="skip-link" href="#conteudo">Pular para o conteúdo</a>{children}</body></html>;
+}
