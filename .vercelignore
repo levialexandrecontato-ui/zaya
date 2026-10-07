@@ -1,5 +1,7 @@
-.infra-temp/
-.vercel/
+.infra-temp
+.infra-temp/**
+.vercel
+.vercel/**
 .env*
 node_modules/
 .next/
