@@ -4,6 +4,7 @@
 .vercel/**
 .env*
 node_modules/
+.pnpm-store/
 .next/
 out/
 dist/
