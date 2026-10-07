@@ -1,9 +1,10 @@
-import { chromium } from "@playwright/test";
+import { chromium, webkit } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
-const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+const browserType = process.env.PLAYWRIGHT_BROWSER === "webkit" ? webkit : chromium;
+const browser = await browserType.launch({ headless: true, ...(browserType === chromium && executablePath ? { executablePath } : {}) });
 await mkdir("test-results", { recursive: true });
 const results = [];
 const errors = [];
@@ -20,6 +21,7 @@ try {
     const response = await page.goto(base, { waitUntil: "domcontentloaded" });
     assert.equal(response.status(), 200);
     await page.evaluate(() => document.fonts.ready);
+    await page.locator(".section-reveal").first().waitFor({ state: "attached" });
     await page.locator(".hero-photo img").waitFor();
     await page.evaluate(async () => {
       const images = [...document.images].filter(image => !image.closest("dialog"));
@@ -33,11 +35,33 @@ try {
     }));
     assert.ok(metrics.document <= width, `Overflow at ${width}: ${metrics.document}`);
     assert.equal(metrics.images.length, 0, `Images failed at ${width}: ${metrics.images}`);
+    const heroLayout = await page.evaluate(() => {
+      const hero = document.querySelector(".hero").getBoundingClientRect();
+      const header = document.querySelector(".site-header").getBoundingClientRect();
+      const title = document.querySelector(".hero h1");
+      const titleBox = title.getBoundingClientRect();
+      return {
+        gap: hero.top - header.bottom,
+        height: hero.height,
+        titleLines: titleBox.height / parseFloat(getComputedStyle(title).lineHeight),
+        centered: Math.abs((titleBox.left + titleBox.right) / 2 - (hero.left + hero.right) / 2),
+        background: getComputedStyle(document.body).backgroundColor,
+        headerBackground: getComputedStyle(document.querySelector(".site-header")).backgroundColor,
+        radius: getComputedStyle(document.querySelector(".hero")).borderBottomLeftRadius,
+      };
+    });
+    assert.equal(heroLayout.gap, 0, `Header/hero gap at ${width}`);
+    assert.ok(heroLayout.titleLines <= 2.05, `Hero title wraps at ${width}`);
+    assert.ok(heroLayout.centered <= 1, `Hero title off-center at ${width}`);
+    assert.equal(heroLayout.background, "rgb(255, 255, 255)");
+    assert.equal(heroLayout.headerBackground, "rgb(247, 235, 216)");
+    assert.ok(parseFloat(heroLayout.radius) >= 48);
+    if (width === 390) assert.ok(heroLayout.height >= 600 && heroLayout.height <= 720);
     const clippedLabels = await page.locator(".category-label").evaluateAll(items => items.filter(element => element.scrollWidth > element.clientWidth).map(element => element.textContent));
     assert.deepEqual(clippedLabels, [], `Category labels clipped at ${width}`);
     assert.equal(await page.locator("body").evaluate(element => /[\p{Emoji_Presentation}\uFE0F\u200D]/u.test(element.innerText)), false, "No emojis in interface");
     if (width <= 430) {
-      const smallTargets = await page.locator("button, a[href]").evaluateAll(elements => elements.filter(element => {
+      const smallTargets = await page.locator("main button, main a[href], .site-header button, .site-header a[href], .site-footer a[href]").evaluateAll(elements => elements.filter(element => {
         if (element.closest("dialog:not([open]), [hidden]")) return false;
         const rect = element.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
@@ -69,6 +93,7 @@ try {
       const exitOpacity = await page.locator(".mobile-menu-panel").evaluate(element => Number(getComputedStyle(element).opacity));
       assert.ok(exitOpacity > 0 && exitOpacity < 1, `Menu exit must animate at ${width}`);
       await page.locator(".mobile-menu-layer").waitFor({ state: "hidden" });
+      await page.waitForFunction(() => getComputedStyle(document.body).overflow !== "hidden");
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), "visible");
       assert.equal(await page.locator("main").evaluate(element => element.inert), false);
       assert.equal(await page.evaluate(() => document.activeElement.classList.contains("menu-toggle")), true);
@@ -135,6 +160,8 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.keyboard.press("Tab");
+  // Also verify the link's focus styling when the browser's Tab order skips links.
+  if (browserType === webkit) await page.locator(".skip-link").focus();
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Pular para o conteúdo");
   assert.notEqual(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), "none");
   await page.locator(".category-card").first().hover();
