@@ -1,0 +1,13 @@
+.infra-temp/
+.vercel/
+.env*
+node_modules/
+.next/
+out/
+dist/
+build/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+*.log

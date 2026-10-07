@@ -91,7 +91,7 @@ Na fase atual sem escrita de dados, o mesmo projeto pode servir aos três ambien
 
 Depois de mudar `NEXT_PUBLIC_`, faça novo deploy: o Next.js incorpora os valores públicos no build. Não é necessário configurar Auth redirects ou chaves secretas enquanto não houver login.
 
-**Deploy pendente:** requer autenticação na Vercel. Nenhuma URL pública ou vínculo de projeto Vercel foi criado. A ausência de variáveis Supabase não bloqueia a publicação da Home atual.
+Projeto Vercel: **Zaya / zaya**, vinculado ao repositório informado. Framework Next.js, Node.js 24.x, checks obrigatórios no build e Corepack habilitado nos três ambientes. A ausência de variáveis Supabase não bloqueia a publicação da Home atual. `.vercelignore` exclui arquivos de ambiente, autenticação local, temporários e builds do envio de arquivos para a Vercel.
 
 ## Verificação visual
 
