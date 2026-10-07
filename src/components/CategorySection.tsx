@@ -12,7 +12,7 @@ export function CategoryCard({ category }: { category: Category }) {
 
 export function CategorySection() {
   return <section id="categorias" className="container categories-section" aria-label="Decorações por categoria">
-    <div className="section-mini-heading"><span>Para todos os seus momentos</span><span className="swipe-hint">Deslize para descobrir <ArrowRight size={15} /></span></div>
+    <div className="section-mini-heading"><h2>Encontre seu estilo</h2><p>Escolha uma categoria para começar.</p></div>
     <div className="category-track">{categories.filter(category => category.isActive).map(category => <CategoryCard key={category.id} category={category} />)}</div>
   </section>;
 }

@@ -8,6 +8,7 @@ await mkdir("test-results", { recursive: true });
 const results = [];
 const errors = [];
 const page = await browser.newPage();
+page.setDefaultTimeout(10000);
 page.on("pageerror", error => errors.push(error.message));
 page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
 page.on("requestfailed", request => errors.push(`Request failed: ${request.url()}`));
@@ -15,7 +16,7 @@ page.on("response", response => { if (response.status() >= 400 && !response.url(
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:3000";
 try {
   for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize({ width, height: width === 320 ? 568 : width === 375 ? 667 : width === 390 ? 844 : 900 });
     const response = await page.goto(base, { waitUntil: "domcontentloaded" });
     assert.equal(response.status(), 200);
     await page.evaluate(() => document.fonts.ready);
@@ -34,6 +35,54 @@ try {
     assert.equal(metrics.images.length, 0, `Images failed at ${width}: ${metrics.images}`);
     const clippedLabels = await page.locator(".category-label").evaluateAll(items => items.filter(element => element.scrollWidth > element.clientWidth).map(element => element.textContent));
     assert.deepEqual(clippedLabels, [], `Category labels clipped at ${width}`);
+    assert.equal(await page.locator("body").evaluate(element => /[\p{Emoji_Presentation}\uFE0F\u200D]/u.test(element.innerText)), false, "No emojis in interface");
+    if (width <= 430) {
+      const smallTargets = await page.locator("button, a[href]").evaluateAll(elements => elements.filter(element => {
+        if (element.closest("dialog:not([open]), [hidden]")) return false;
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+      }).map(element => element.textContent || element.getAttribute("aria-label")));
+      assert.deepEqual(smallTargets, [], `Small touch targets at ${width}`);
+    }
+    if (width <= 430) {
+      assert.ok(await page.locator(".hero-photo").evaluate(element => element.getBoundingClientRect().top < innerHeight), `Hero photo below first viewport at ${width}`);
+      assert.ok(await page.locator(".hero-cta").evaluate(element => element.getBoundingClientRect().bottom < innerHeight));
+      await page.getByRole("button", { name: "Abrir menu" }).click();
+      await page.waitForFunction(() => Number(getComputedStyle(document.querySelector(".mobile-menu-panel")).opacity) === 1);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), "hidden");
+      assert.equal(await page.locator("main").evaluate(element => element.inert), true);
+      const menuOverflow = await page.locator(".mobile-menu-panel").evaluate(element => element.scrollWidth > element.clientWidth);
+      assert.equal(menuOverflow, false, `Menu overflow at ${width}`);
+      const ctaFits = await page.locator(".mobile-menu-actions .button-primary").evaluate(element => {
+        const panel = element.closest(".mobile-menu-panel").getBoundingClientRect();
+        const button = element.getBoundingClientRect();
+        return button.bottom <= panel.bottom && button.left >= 0 && button.right <= innerWidth;
+      });
+      assert.equal(ctaFits, true, `Reservation CTA clipped at ${width}`);
+      await page.locator(".mobile-menu-actions .button-primary").focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.classList.contains("brand-link")), true, "Trap keyboard focus in menu");
+      await page.screenshot({ path: `test-results/menu-${width}.png` });
+      await page.getByRole("button", { name: "Fechar menu" }).click();
+      assert.equal(await page.locator(".mobile-menu-layer").isVisible(), true, "Keep menu mounted during exit");
+      await page.waitForTimeout(90);
+      const exitOpacity = await page.locator(".mobile-menu-panel").evaluate(element => Number(getComputedStyle(element).opacity));
+      assert.ok(exitOpacity > 0 && exitOpacity < 1, `Menu exit must animate at ${width}`);
+      await page.locator(".mobile-menu-layer").waitFor({ state: "hidden" });
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), "visible");
+      assert.equal(await page.locator("main").evaluate(element => element.inert), false);
+      assert.equal(await page.evaluate(() => document.activeElement.classList.contains("menu-toggle")), true);
+      await page.getByRole("button", { name: "Abrir menu" }).click();
+      await page.waitForFunction(() => Number(getComputedStyle(document.querySelector(".mobile-menu-panel")).opacity) === 1);
+      await page.locator(".mobile-menu-overlay").click({ position: { x: 10, y: await page.locator(".mobile-menu-layer").evaluate(element => element.clientHeight - 12) } });
+      await page.locator(".mobile-menu-layer").waitFor({ state: "hidden" });
+    }
+    for (const section of await page.locator("main > section").all()) {
+      await section.scrollIntoViewIfNeeded();
+      await page.waitForFunction(element => !element.classList.contains("reveal-pending"), await section.elementHandle());
+    }
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForFunction(() => [...document.querySelectorAll(".section-reveal")].every(element => Number(getComputedStyle(element).opacity) === 1));
     await page.screenshot({ path: `test-results/home-${width}.png`, fullPage: true });
     results.push({ width, overflow: false, images: "ok" });
   }
@@ -49,13 +98,14 @@ try {
   const dateDialog = page.getByRole("dialog", { name: "Quando vamos comemorar?" });
   await dateDialog.getByLabel("Data da festa").fill("2027-12-18");
   await dateDialog.getByRole("button", { name: "Explorar decorações" }).click();
-  assert.equal(await dateDialog.isVisible(), false);
+  await dateDialog.waitFor({ state: "hidden" });
   assert.ok(await page.getByRole("button", { name: "18 de dezembro de 2027" }).count());
-  await page.getByRole("button", { name: "Ver detalhes", exact: true }).first().click();
+  await page.getByRole("button", { name: "Ver kit", exact: true }).first().click();
   const productDialog = page.getByRole("dialog", { name: "Kit Marie", exact: true });
   assert.equal(await productDialog.isVisible(), true);
   await page.keyboard.press("Escape");
-  assert.equal(await productDialog.isVisible(), false);
+  assert.equal(await productDialog.evaluate(element => element.open), true, "Retain native modal during exit");
+  await productDialog.waitFor({ state: "hidden" });
   await page.getByRole("link", { name: "Ver decorações Teen" }).click();
   await page.waitForFunction(() => document.querySelectorAll(".product-card").length === 1);
   assert.equal(await page.locator(".product-card").count(), 1);
@@ -79,8 +129,9 @@ try {
   assert.ok(page.url().endsWith("#produto-stitch"));
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Minha reserva", exact: true }).filter({ visible: true }).click();
-  assert.equal(await page.getByRole("dialog", { name: "Sua próxima comemoração" }).isVisible(), true);
+  await page.getByRole("dialog", { name: "Sua próxima comemoração" }).waitFor({ state: "visible" });
   await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "Sua próxima comemoração" }).waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.keyboard.press("Tab");
@@ -90,6 +141,12 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector(".category-card img")).transform !== "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  assert.equal(await page.locator(".mobile-menu-panel").evaluate(element => getComputedStyle(element).transitionDuration), "0s");
+  await page.keyboard.press("Escape");
+  await page.locator(".mobile-menu-layer").waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator("body").evaluate(element => { element.style.fontSize = "200%"; document.documentElement.style.fontSize = "200%"; });
   const zoomOverflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   assert.equal(zoomOverflow, false, "Overflow with enlarged text");

@@ -2,28 +2,37 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { lockBodyScroll } from "@/lib/body-scroll";
 
 export function Dialog({ open, onClose, title, children }: {
   open: boolean; onClose: () => void; title: string; children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const releaseScroll = useRef<(() => void) | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-    const previous = document.body.style.overflow;
-    if (open) document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
+    if (open) {
+      if (!dialog.open) {
+        releaseScroll.current = lockBodyScroll();
+        dialog.showModal();
+      }
+      dialog.dataset.state = "open";
+    } else if (dialog.open) {
+      dialog.dataset.state = "closed";
+      const timer = setTimeout(() => dialog.close(), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
+      return () => clearTimeout(timer);
+    }
   }, [open]);
+  useEffect(() => () => { releaseScroll.current?.(); }, []);
   return (
-    <dialog ref={ref} className="zaya-dialog" aria-label={title} onCancel={onClose} onClose={onClose}
+    <dialog ref={ref} className="zaya-dialog" aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} onClose={() => { releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      {open && <div className="dialog-content">
+      <div className="dialog-content">
         <button className="icon-button dialog-close" aria-label="Fechar" onClick={onClose}><X /></button>
         <h2 className="dialog-title">{title}</h2>
         {children}
-      </div>}
+      </div>
     </dialog>
   );
 }

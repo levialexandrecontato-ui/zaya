@@ -1,6 +1,6 @@
 import type { Product } from "@/types/catalog";
 
-const description = "Kit completo com painel, boleiras, bandejas e displays.";
+const description = "Painel, boleiras, bandejas e displays.";
 
 export const products: Product[] = [
   { id: "marie", name: "Kit Marie", slug: "kit-marie", description, price: 149, categoryId: "kids", images: ["/images/marie.webp"], isFeatured: true, isActive: true, sortOrder: 0 },

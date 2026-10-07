@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Menu, Search, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowRight, Search } from "lucide-react";
 import { Logo } from "./Logo";
 import { DateSelector } from "./DateSelector";
 import { Dialog } from "./Dialog";
 import { products } from "@/data/products";
+import { lockBodyScroll } from "@/lib/body-scroll";
 
 const navigation = [
   ["Início", "#inicio"], ["Decorações", "#decoracoes"], ["Como funciona", "#como-funciona"], ["Sobre", "#sobre"], ["Contato", "#contato"],
@@ -13,23 +14,70 @@ const navigation = [
 
 export function MobileMenu({ close }: { close: () => void }) {
   return <nav id="mobile-navigation" className="mobile-menu" aria-label="Menu principal mobile">
-    {navigation.map(([name, href]) => <a href={href} key={href} onClick={close}>{name}<ArrowRight size={18} /></a>)}
+    {navigation.map(([name, href], index) => <a href={href} key={href} style={{ "--link-index": index } as CSSProperties} onClick={close}>{name}<ArrowRight size={20} /></a>)}
   </nav>;
 }
 
 export function Header() {
   const [menu, setMenu] = useState(false);
+  const [menuPresent, setMenuPresent] = useState(false);
   const [search, setSearch] = useState(false);
   const [reservation, setReservation] = useState(false);
   const [query, setQuery] = useState("");
   const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeMenu = useCallback(() => {
+    setMenu(false);
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => {
+      setMenuPresent(false);
+      menuButton.current?.focus({ preventScroll: true });
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
+  }, []);
+  const openMenu = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setMenuPresent(true);
+    setMenu(true);
+  };
   useEffect(() => {
-    function escape(event: KeyboardEvent) { if (event.key === "Escape") { setMenu(false); menuButton.current?.focus(); } }
-    if (menu) document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
+    if (!menuPresent) return;
+    const releaseScroll = lockBodyScroll();
+    const background = [...document.querySelectorAll<HTMLElement>("main, .site-footer")];
+    const inertStates = background.map(element => element.inert);
+    background.forEach(element => { element.inert = true; });
+    function keydown(event: KeyboardEvent) {
+      if (event.key === "Escape") { event.preventDefault(); closeMenu(); }
+      if (event.key !== "Tab") return;
+      const elements = [...(header.current?.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)") ?? [])].filter(element => element.getClientRects().length && !element.closest("[inert], dialog:not([open])"));
+      const first = elements[0]; const last = elements.at(-1);
+      if (!header.current?.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); return; }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }
+    document.addEventListener("keydown", keydown);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const resize = () => { if (desktop.matches) closeMenu(); };
+    desktop.addEventListener("change", resize);
+    return () => {
+      releaseScroll();
+      background.forEach((element, index) => { element.inert = inertStates[index]; });
+      document.removeEventListener("keydown", keydown);
+      desktop.removeEventListener("change", resize);
+    };
+  }, [menuPresent, closeMenu]);
+  useEffect(() => {
+    if (menu) header.current?.querySelector<HTMLElement>(".mobile-menu a")?.focus({ preventScroll: true });
   }, [menu]);
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
+  const menuAction = (action: () => void) => {
+    closeMenu();
+    if (actionTimer.current) clearTimeout(actionTimer.current);
+    actionTimer.current = setTimeout(action, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
+  };
   const matches = products.filter(product => product.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
-  return <header className="site-header">
+  return <header ref={header} className="site-header" role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
     <div className="container header-inner">
       <a className="brand-link" href="#inicio" aria-label="Zaya Fest — Início"><Logo /></a>
       <nav className="desktop-navigation" aria-label="Menu principal">{navigation.map(([name, href], index) => <a className={index === 0 ? "active" : ""} href={href} key={href}>{name}</a>)}</nav>
@@ -38,9 +86,15 @@ export function Header() {
         <DateSelector compact />
         <button className="button-primary reservation-button" onClick={() => setReservation(true)}>Minha reserva</button>
       </div>
-      <button ref={menuButton} className="icon-button menu-toggle" aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+      <button ref={menuButton} className="icon-button menu-toggle" aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => menu ? closeMenu() : openMenu()}><span className="hamburger" aria-hidden="true"><span /><span /><span /></span></button>
     </div>
-    {menu && <><MobileMenu close={() => setMenu(false)} /><div className="mobile-menu-actions"><button className="button-outline" onClick={() => { setMenu(false); setSearch(true); }}>Buscar decorações <Search size={18} /></button><button className="button-primary" onClick={() => { setMenu(false); setReservation(true); }}>Minha reserva</button></div></>}
+    <div className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
+      <div className="mobile-menu-overlay" onClick={closeMenu} aria-hidden="true" />
+      <div className="mobile-menu-panel" inert={!menu}>
+        <MobileMenu close={closeMenu} />
+        <div className="mobile-menu-actions"><button className="button-outline" onClick={() => menuAction(() => setSearch(true))}>Buscar decorações <Search size={18} /></button><button className="button-primary" onClick={() => menuAction(() => setReservation(true))}>Minha reserva</button></div>
+      </div>
+    </div>
     <Dialog open={search} onClose={() => setSearch(false)} title="Encontre sua decoração">
       <label htmlFor="decoration-search">Qual tema você procura?</label>
       <input autoComplete="off" id="decoration-search" placeholder="Marie, Stitch, 15 Anos…" type="search" value={query} onChange={event => setQuery(event.target.value)} />

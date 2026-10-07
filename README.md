@@ -1,6 +1,16 @@
 # Zaya Fest
 
-Next.js App Router, TypeScript, Tailwind CSS e Lucide, com infraestrutura preparada para GitHub, Vercel e Supabase. A Home mantém o design aprovado e os dados demonstrativos. Não há reservas reais, autenticação, admin, pagamentos, tabelas ou uploads.
+Next.js App Router, TypeScript, Tailwind CSS e Lucide, com infraestrutura preparada para GitHub, Vercel e Supabase. A Home mantém a identidade aprovada, com composição mobile voltada aos kits e dados demonstrativos. Não há reservas reais, autenticação, admin, pagamentos, tabelas ou uploads.
+
+## Experiência mobile e próximas etapas
+
+Header compacto, menu com overlay e saída animada, foco contido e rolagem do fundo bloqueada. Carrosséis usam scroll nativo com snap por proximidade, sem autoplay. Transições usam opacity/transform e respeitam redução de movimento; a entrada das seções usa um IntersectionObserver, sem listeners de scroll. O conteúdo permanece visível sem JavaScript.
+
+Os seletores compartilham a data apenas em memória. Não consultam disponibilidade ou persistem uma reserva. Os textos de pagamento e WhatsApp descrevem um fluxo futuro, explicitamente sinalizado como em breve.
+
+`CustomerStories` não renderiza com dados vazios; deve receber somente conteúdo real autorizado. `ReservationUI` prepara componentes visuais de progresso (Produto → Data → Dados pessoais → Retirada → Resumo → Pagamento → Confirmação) e uma barra inferior de preço/Reservar para páginas futuras de produto. Esses componentes não estão na Home e não executam checkout.
+
+A publicação das alterações aguarda definição do projeto Vercel: o projeto original foi removido após seu primeiro deploy. O projeto atualmente chamado `zaya` serve outro site; não deve receber esta versão sem confirmar o destino.
 
 ## Desenvolvimento
 
@@ -91,7 +101,7 @@ Na fase atual sem escrita de dados, o mesmo projeto pode servir aos três ambien
 
 Depois de mudar `NEXT_PUBLIC_`, faça novo deploy: o Next.js incorpora os valores públicos no build. Não é necessário configurar Auth redirects ou chaves secretas enquanto não houver login.
 
-Projeto Vercel: **Zaya / zaya**, vinculado ao repositório informado. Framework Next.js, Node.js 24.x, checks obrigatórios no build e Corepack habilitado nos três ambientes. A ausência de variáveis Supabase não bloqueia a publicação da Home atual. `.vercelignore` exclui arquivos de ambiente, autenticação local, temporários e builds do envio de arquivos para a Vercel.
+O projeto Vercel original foi configurado com Next.js, Node.js 24.x, checks obrigatórios no build e Corepack nos três ambientes, mas foi removido após o deploy. Essas configurações devem ser aplicadas ao destino confirmado para a Zaya Fest. A ausência de variáveis Supabase não bloqueia a publicação da Home atual. `.vercelignore` exclui arquivos de ambiente, autenticação local, temporários e builds do envio de arquivos para a Vercel.
 
 ## Verificação visual
 
