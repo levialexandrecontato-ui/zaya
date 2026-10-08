@@ -12,5 +12,8 @@ build/
 test-results/
 playwright-report/
 coverage/
+supabase/.temp/
+supabase/.branches/
 *.tsbuildinfo
+src/lib/supabase/database.types.ts.tmp
 *.log

@@ -14,7 +14,19 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "check:supabase": "node scripts/check-supabase.mjs",
-    "check:ui": "node scripts/check-ui.mjs"
+    "check:supabase-project": "node scripts/check-supabase-project.mjs",
+    "check:remote-schema": "node scripts/check-remote-schema.mjs",
+    "check:remote-supabase": "node scripts/check-supabase-remote.mjs",
+    "check:admin-anon-real": "node scripts/check-admin-anon-real.mjs",
+    "check:admin-real": "node scripts/check-admin-real.mjs",
+    "check:admin-recovery": "node scripts/check-admin-recovery.mjs",
+    "check:production": "node scripts/check-production.mjs",
+    "check:rls-idor-real": "node scripts/check-rls-idor-real.mjs",
+    "check:ui": "node scripts/check-ui.mjs",
+    "test:backend": "node scripts/test-backend.mjs",
+    "db:types": "node scripts/generate-db-types.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:admin": "node scripts/check-admin.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -26,6 +38,7 @@
     "server-only": "0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
     "@next/env": "16.3.8",
     "@playwright/test": "^1.56.0",
     "@tailwindcss/postcss": "^4.0.0",
@@ -35,6 +48,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.8",
     "sharp": "^0.34.0",
+    "supabase": "2.120.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0"
   }

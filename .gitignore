@@ -18,6 +18,12 @@ temp/
 Thumbs.db
 test-results/
 playwright-report/
+supabase/.temp/
+supabase/.branches/
 *.tsbuildinfo
+src/lib/supabase/database.types.ts.tmp
 .env*
 !.env.example
+
+.vercel
+.env*

@@ -1,13 +1,28 @@
 import "server-only";
 
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
+import type { Database } from "./database.types";
+import { adminCookieOptions } from "./admin-cookies";
 
-// Anonymous, request-scoped server client. No session or privileged key is used in this stage.
-// When authenticated SSR is introduced, add a cookie adapter and token-refresh proxy together.
-export function createClient() {
+// Request-scoped ADMIN client. Publishable key + verified user's session: RLS applies.
+// No privileged client or service key is needed for this phase.
+export async function createClient() {
   const { url, publishableKey } = getSupabaseConfig();
-  return createSupabaseClient(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  const cookieStore = await cookies();
+  return createServerClient<Database>(url, publishableKey, {
+    cookieOptions: adminCookieOptions,
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Server Components cannot write cookies. /admin's proxy refreshes them
+          // and applies the SSR library's anti-cache headers before rendering.
+        }
+      },
+    },
   });
 }

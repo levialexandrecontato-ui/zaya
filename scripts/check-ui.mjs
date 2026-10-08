@@ -28,6 +28,11 @@ try {
       images.forEach(image => { image.loading = "eager"; });
       await Promise.all(images.map(image => image.decode()));
     });
+    // Measure the approved resting layout after its entrance animation finishes.
+    // Checking during translateY(8px) caused intermittent mobile CTA failures.
+    await page.locator(".hero-copy").evaluate(async element => {
+      await Promise.all(element.getAnimations().map(animation => animation.finished));
+    });
     const metrics = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
