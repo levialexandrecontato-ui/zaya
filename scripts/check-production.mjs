@@ -4,14 +4,20 @@ import {chromium} from '@playwright/test';
 
 // Real production smoke: never reads form values, cookies or Auth tokens.
 // Authenticated mode waits for the owner to enter credentials in the browser.
-const base=process.env.PRODUCTION_ORIGIN || 'https://zayafest.com.br';
-assert.ok(['https://zayafest.com.br','https://www.zayafest.com.br'].includes(base));
+const requestedOrigin=process.env.PRODUCTION_ORIGIN || 'https://zayafest.com.br';
+const allowedOrigins=['https://zayafest.com.br','https://www.zayafest.com.br'];
+assert.ok(allowedOrigins.includes(requestedOrigin));
+// Vercel redirects the apex to www. Keep login waits and PKCE on that origin.
+const canonicalResponse=await fetch(`${requestedOrigin}/admin/login`,{signal:AbortSignal.timeout(15000)});
+const base=new URL(canonicalResponse.url).origin;
+assert.ok(allowedOrigins.includes(base));
+assert.equal(canonicalResponse.status,200);
 const authenticated=process.argv.includes('--authenticated');
 const browser=await chromium.launch({headless:!authenticated});
 const page=await browser.newPage();
 let stage='routes',pageErrors=0;
 page.on('pageerror',()=>pageErrors++);
-const results={origin:base,mode:authenticated?'Owner enters credentials directly; no password/token/cookie reading':'Anonymous production smoke',status:'running',checks:[]};
+const results={requestedOrigin,origin:base,mode:authenticated?'Owner enters credentials directly; no password/token/cookie reading':'Anonymous production smoke',status:'running',checks:[]};
 async function report(){await mkdir('test-results',{recursive:true});await writeFile(`test-results/production-${authenticated?'auth':'anon'}.json`,JSON.stringify({...results,pageErrors,checkedAt:new Date().toISOString()},null,2));}
 try {
   if(!authenticated) {
