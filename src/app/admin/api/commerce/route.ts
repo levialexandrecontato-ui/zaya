@@ -3,6 +3,7 @@ import { getAdminAccess } from "@/lib/admin/access";
 import { readRecoveryBody, recoveryResponse } from "@/lib/admin/recovery-http";
 import { uuidPattern, validDate } from "@/lib/commerce/validation";
 import type { Json } from "@/lib/supabase/database.types";
+import { readProductPhotos } from "@/lib/admin/product-photos";
 
 function text(value: unknown,min: number,max: number) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
 function integer(value: unknown,max: number) { return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= max; }
@@ -14,6 +15,34 @@ export async function POST(request: NextRequest) {
   const invalid = () => recoveryResponse({ message: "Confira os campos informados." },400);
   const failed = (code?: string) => recoveryResponse({ message: code === "23505" ? "Este slug ou código já está em uso." : code === "23P01" ? "Há uma locação ou disponibilidade temporária neste período. Escolha outro período." : "Não foi possível salvar. Confira os dados e tente novamente." },409);
   try {
+    if (action === "photo") {
+      if (typeof body.product_id !== "string" || !uuidPattern.test(body.product_id) || !["primary","archive","alt","reorder"].includes(String(body.mode))) return invalid();
+      if (body.mode !== "reorder" && !id) return invalid();
+      if (body.mode === "alt" && !text(body.alt_text,1,200)) return invalid();
+      if (body.mode === "reorder" && (!Array.isArray(body.order) || body.order.length > 20 || body.order.some(v => typeof v !== "string" || !uuidPattern.test(v)) || new Set(body.order).size !== body.order.length)) return invalid();
+      const { error } = await db.rpc("admin_product_photo", { p_product: body.product_id, p_action: String(body.mode), p_image: id ? String(id) : undefined, p_document: (body.mode === "alt" ? { alt_text: body.alt_text } : { order: body.order ?? [] }) as Json });
+      if (error) return failed(error.code);
+      const photos = await readProductPhotos(db, body.product_id);
+      if (photos.error) return failed();
+      return recoveryResponse({ message: "Fotos atualizadas.", images: photos.data });
+    }
+    if (action === "addon" || action === "archive_addon") {
+      if (typeof body.product_id !== "string" || !uuidPattern.test(body.product_id)) return invalid();
+      if (action === "archive_addon") {
+        if (!id) return invalid();
+        const { error } = await db.from("product_addons").update({ is_active: false, archived_at: new Date().toISOString() }).eq("id", String(id)).eq("product_id", body.product_id).is("archived_at",null).select("id").single();
+        return error ? failed(error.code) : recoveryResponse({ message: "Adicional removido; histórico preservado." });
+      }
+      if (typeof body.addon_product_id !== "string" || !uuidPattern.test(body.addon_product_id) || body.addon_product_id === body.product_id || typeof body.is_active !== "boolean" || !integer(body.sort_order,100000) || (body.price_override_cents !== null && !integer(body.price_override_cents,1000000000000))) return invalid();
+      const document = { product_id: body.product_id, addon_product_id: body.addon_product_id, price_override_cents: body.price_override_cents === null ? null : Number(body.price_override_cents), is_active: body.is_active, sort_order: Number(body.sort_order), archived_at: null };
+      // Re-adding an archived pair restores that association; it never repoints its UUID.
+      const existing = id ? null : await db.from("product_addons").select("id").eq("product_id",body.product_id).eq("addon_product_id",body.addon_product_id).maybeSingle();
+      if (existing?.error) return failed(existing.error.code);
+      const targetId = id ? String(id) : existing?.data?.id;
+      const query = targetId ? db.from("product_addons").update(document).eq("id",targetId).eq("product_id",body.product_id) : db.from("product_addons").insert(document);
+      const { data,error } = await query.select("*").single();
+      return error ? failed(error.code) : recoveryResponse({ message: "Adicional salvo.", addon: data });
+    }
     if (action === "category" || action === "product") {
       if (!text(body.name,1,200) || !text(body.slug,1,160) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(body.slug)) || !text(body.description ?? "",0,5000) || !integer(body.sort_order,100000) || typeof body.is_active !== "boolean") return invalid();
       const document = { name: String(body.name).trim(),slug: String(body.slug),description: String(body.description || ""),sort_order: Number(body.sort_order),is_active: body.is_active };

@@ -22,9 +22,12 @@ export const getCatalog = cache(async (): Promise<{ categories: Category[]; prod
     if (categories.error || products.error) return { categories: [], products: [], error: true };
     return {
       categories: categories.data.map(c => ({ id: c.id, name: c.name, slug: c.slug, image: catalogImage(c.image_path), sortOrder: c.sort_order, isActive: c.is_active })),
-      products: products.data.map(p => ({ id: p.id, name: p.name, slug: p.slug, description: p.description || "", price: p.price_cents / 100, categoryId: p.category_id,
-        images: p.product_images.filter(i => !i.archived_at).sort((a,b) => Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order).map(i => catalogImage(i.storage_path)),
-        isFeatured: p.is_featured, isActive: p.is_active, sortOrder: p.sort_order })), error: false,
+      products: products.data.map(p => {
+        const photos = p.product_images.filter(i => !i.archived_at).sort((a,b) => Number(b.is_primary)-Number(a.is_primary) || a.sort_order-b.sort_order || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+          .map(i => ({ id: i.id,src: catalogImage(i.storage_path),altText: i.alt_text,isPrimary: i.is_primary,sortOrder: i.sort_order }));
+        return { id: p.id,name: p.name,slug: p.slug,description: p.description || "",price: p.price_cents/100,categoryId: p.category_id,
+          images: photos.map(i => i.src),photos,isFeatured: p.is_featured,isActive: p.is_active,sortOrder: p.sort_order };
+      }), error: false,
     };
   } catch { return { categories: [], products: [], error: true }; }
 });

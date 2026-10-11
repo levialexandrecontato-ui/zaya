@@ -1,0 +1,11 @@
+# Correção pontual — fotos, estoque obrigatório e adicionais
+
+Auditoria: `product_images` já contém caminho, alt text, ordem, principal e arquivamento; bucket `zaya-product-images` e policies administrativas existem. Nenhuma tabela/bucket de fotos adicional é necessária. `products.combo_id` + `combo_items` representam somente recursos obrigatórios; cada `inventory_items` é uma unidade física real. O algoritmo transacional `commerce_cart`, seus locks, intervalos, exclusão GiST e holds permanecem intactos.
+
+Fotos usam a mesma tabela, com RPC administrativa para registro, principal, alt text, ordem e arquivamento. Locks no produto serializam metadados, limite de 20 fotos ativas e escolha da principal; a exclusão parcial existente continua garantindo no máximo uma principal ativa. Remover a principal promove a primeira foto por ordem, criação e UUID. Arquivos antigos são preservados; somente uploads novos órfãos podem ser removidos como compensação.
+
+`product_addons` associa um produto base a outro produto comercial, sem transformar `combo_items` em opcionais. Campos: UUID, produto base, produto adicional, preço específico opcional em centavos, ativo, ordem, arquivamento, criação/atualização. A associação não pode trocar produtos sob o mesmo UUID e rejeita autorreferência/ciclos. O adicional deve ter composição física própria; indisponibilidade dessa composição continua sendo verificada pelo mecanismo homologado quando o SKU for realmente solicitado.
+
+Nesta correção, adicionais são administrados, mas não escolhidos no fluxo público nem cobrados. Associação ativa não significa recurso disponível. A futura seleção deve validar a associação/estado/preço no servidor e enviar base + todos os SKUs selecionados à mesma transação de recursos, respeitando preço específico, compartilhamento e conflitos. Até essa integração, nenhuma oferta de extra disponível é exibida ao cliente e nenhum preço específico é aplicado ao carrinho. Não existe checkout dos adicionais.
+
+RLS de adicionais começa restrita ao admin com membership e sessão válidas. Anon e usuário comum não recebem gerenciamento/leitura administrativa. Auditoria, imutabilidade de UUID/criação e proteção contra DELETE/TRUNCATE seguem os guards existentes. O banco oficial continua sendo exclusivamente `frprtjjqazxbtqdtjvkh`; migrations anteriores não são editadas.

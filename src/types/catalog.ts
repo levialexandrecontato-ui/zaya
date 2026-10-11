@@ -15,6 +15,7 @@ export interface Product {
   price: number;
   categoryId: string;
   images: string[];
+  photos: { id: string; src: string; altText: string; isPrimary: boolean; sortOrder: number }[];
   isFeatured: boolean;
   isActive: boolean;
   sortOrder: number;

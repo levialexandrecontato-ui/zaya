@@ -202,6 +202,12 @@ svg { flex-shrink: 0; stroke-width: 1.75; }
 .rental-layout { display:grid; gap:28px; }
 .rental-photo { position:relative; min-height:300px; aspect-ratio:1; border-radius:28px; overflow:hidden; }
 .rental-photo img { object-fit:cover; }
+.product-gallery { min-width:0; }
+.gallery-track { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; border-radius:28px; position:relative; }
+.gallery-track .rental-photo { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
+.gallery-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+.gallery-controls button { min-height:44px; min-width:44px; border:1px solid var(--border); border-radius:50%; background:var(--cream); color:var(--primary); font-size:22px; cursor:pointer; }
+.gallery-controls button:disabled { opacity:.4; cursor:default; }
 .rental-thumbnails { display:flex; gap:12px; overflow-x:auto; margin-top:16px; padding:4px; }
 .rental-thumbnails button { flex-shrink:0; border:2px solid transparent; border-radius:16px; overflow:hidden; padding:0; background:transparent; }
 .rental-thumbnails button[aria-pressed="true"] { border-color:var(--primary); }
@@ -213,6 +219,12 @@ svg { flex-shrink: 0; stroke-width: 1.75; }
 .rental-action { display:grid; gap:12px; border-top:1px solid var(--cream); padding-top:20px; }
 .rental-action small { color:var(--muted); line-height:1.6; }
 .admin-editor { background:#faf8f5; }
+.admin-editor.zaya-dialog { max-height:calc(100dvh - 24px); width:min(720px,calc(100vw - 24px)); }
+.admin-editor .dialog-content { padding:16px 20px 0; }
+.admin-editor .dialog-close { position:sticky; top:0; margin-left:auto; display:flex; z-index:3; background:#faf8f5; }
+.admin-editor .dialog-title { margin-top:-44px; padding:8px 48px 20px 0; }
+.admin-editor .dialog-content label { margin:0; }
+.admin-editor input[type="checkbox"] { display:inline-block; width:20px; min-height:20px; }
 @media(min-width:768px) { .rental-layout { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:40px; } .rental-action { position:sticky; top:20px; } }
 @media(min-width:1024px) { .mobile-cart { display:none; } }
 @starting-style {

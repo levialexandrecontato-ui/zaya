@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { cp,mkdir,readFile,writeFile,symlink,readdir,realpath } from 'node:fs/promises';
+import { mkdir,readFile,writeFile,symlink,readdir,realpath } from 'node:fs/promises';
 import { resolve,join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { startProviderFixture } from '../tests/backend/provider-fixture.mjs';
-import { sourceFingerprint } from '../tests/backend/isolated-build.mjs';
+import { sourceFingerprint,copyIsolatedSource } from '../tests/backend/isolated-build.mjs';
 
 // Entirely isolated local protocol fixture + production Next + real PostgreSQL RLS.
 // Never sends test passwords/tokens to the official Supabase or touches .env.local.
@@ -23,7 +23,7 @@ const results={status:'running',environment:'Isolated Next production + local Au
 async function report(){await writeFile('test-results/admin-recovery.json',JSON.stringify({...results,checkedAt:new Date().toISOString()},null,2));}
 try {
   if(!reuse) {
-  await Promise.all(['src','public','package.json','pnpm-lock.yaml','tsconfig.json','next-env.d.ts','postcss.config.mjs'].map(file=>cp(resolve(file),join(directory,file),{recursive:true})));
+  await copyIsolatedSource(root,directory,['src','public','package.json','pnpm-lock.yaml','tsconfig.json','next-env.d.ts','postcss.config.mjs']);
   await symlink(resolve('node_modules'),join(directory,'node_modules'),'junction').catch(async error=>{if(error.code!=='EEXIST') throw error; assert.equal(await realpath(join(directory,'node_modules')),await realpath(resolve('node_modules')));});
   const config=await readFile('next.config.ts','utf8');
   await writeFile(join(directory,'next.config.ts'),config.replace('const nextConfig: NextConfig = {',`const nextConfig: NextConfig = {\n  turbopack: {root: ${JSON.stringify(root)}},`));

@@ -1,6 +1,19 @@
 import { createHash } from 'node:crypto';
-import { readFile,readdir } from 'node:fs/promises';
-import { resolve,join } from 'node:path';
+import { readFile,readdir,rm,cp } from 'node:fs/promises';
+import { resolve,join,sep,dirname } from 'node:path';
+import assert from 'node:assert/strict';
+
+export async function copyIsolatedSource(root,directory,files) {
+  const destination=resolve(directory),boundary=resolve(root,'.infra-temp')+sep;
+  assert.ok(destination.startsWith(boundary),'QA copy must remain inside .infra-temp');
+  for(const file of files) {
+    const target=resolve(destination,file);
+    assert.equal(dirname(target),destination,'Only top-level QA copy targets accepted');
+    // Overlaying cp leaves deleted source files behind and can invalidate QA.
+    if(file==='src' || file==='public') await rm(target,{recursive:true,force:true});
+    await cp(resolve(root,file),target,{recursive:true});
+  }
+}
 
 // Reuse only a production QA build made from exactly the current source/config.
 // Environment files are excluded; each runner supplies a local provider explicitly.

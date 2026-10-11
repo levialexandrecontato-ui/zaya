@@ -50,13 +50,17 @@ O gateway público de carrinho exige a chave própria de escopo limitado e seu h
 
 1. Entrar em `/admin/login` com a conta autorizada pelo proprietário. Supabase Auth sozinho não concede administração; a membership privada e a sessão são verificadas server-side e pelo banco.
 2. Em **Estoque**, cadastrar cada unidade física com seu código próprio.
-3. Em **Catálogo**, criar categorias e decorações, definir preço total em reais, selecionar todos os componentes, enviar fotos comerciais e escolher a principal.
+3. Em **Catálogo**, criar categorias e decorações, definir preço total em reais e selecionar **Itens de estoque usados por este kit**, que são obrigatórios para a disponibilidade. Em **Fotos da decoração**, selecionar várias fotos, descrever, escolher a principal e ordenar antes de salvar; fotos existentes também podem ser editadas, ordenadas e arquivadas.
 4. Em **Configurações**, definir dias/horários de retirada e devolução relativos à festa. Enquanto estiverem vazios, a disponibilidade não é confirmada e nenhum hold pode ser criado.
 5. Em **Calendário**, consultar recursos por data, criar bloqueios explícitos e liberá-los preservando o histórico.
 
 As cinco categorias iniciais são Kids, Teen, Adulto, Casal e Revelação. Produtos, preços e recursos reais devem ser cadastrados pelo administrador; os antigos produtos demonstrativos foram removidos. Fotos iniciais das categorias e do Hero preservam os arquivos da identidade aprovada. Novas fotos comerciais usam o bucket existente `zaya-product-images`, com uploads somente administrativos.
 
 A Home e `/decoracoes/[slug]` leem o Supabase em SSR dinâmico. `React.cache` compartilha consultas apenas dentro do request; alterações aparecem na próxima navegação/refresh. Uma consulta aninhada traz imagens dos produtos, evitando N+1. O admin busca somente as tabelas necessárias para cada seção.
+
+**Adicionais disponíveis** associa outros produtos com composição física própria, separadamente dos itens obrigatórios. O admin pode ordenar, ativar, remover e definir preço específico. A escolha pública e a aplicação desse preço ainda não foram liberadas. A futura seleção deverá enviar todos os SKUs escolhidos para a mesma transação de disponibilidade; ver [modelagem de fotos e adicionais](docs/catalog-photos-addons.md).
+
+O editor possui seções recolhíveis e ações por toque. Uploads passam por decoder real no servidor, limite de 5 MB e 40 milhões de pixels, orientação automática, remoção de EXIF e conversão para WebP de até 2400 px. Até 20 fotos ativas por produto; a primeira é principal e sua remoção promove a próxima por ordem, criação e UUID. O bucket existente continua público para leitura e restrito ao admin para escrita. Arquivos arquivados são preservados. Fotos comerciais usam Next/Image com domínio e caminho específicos; os arquivos visuais aprovados da Home mantêm seu comportamento anterior.
 
 ## Carrinho e disponibilidade
 
@@ -70,6 +74,8 @@ O navegador guarda somente IDs, quantidades e a data escolhida. O servidor recal
 | --- | --- |
 | `pnpm test:backend` | Schema, RLS, grants, integridade e auditoria da Fase 1 |
 | `pnpm test:commerce` | PostgreSQL real em PGlite com todas as migrations; períodos, combos, holds, preço e permissões |
+| `pnpm test:catalog` | RLS/IDOR de fotos e adicionais, principal/ordem/arquivamento, estoque e decoder real de imagens |
+| `node scripts/check-catalog-real.mjs` | Data API e contexto SQL somente de leitura no projeto oficial, sem criar dados de teste |
 | `pnpm check:commerce-ui` | Build isolado, Auth/REST local e PostgreSQL real; fluxo de catálogo/carrinho/admin em sete larguras |
 | `pnpm check:admin-recovery` | Regressão do recovery em build isolado, sem credenciais reais |
 | `pnpm check:ui` | Home, imagens, navegação, foco e movimento reduzido; requer servidor na porta 3000 ou `PREVIEW_URL` |

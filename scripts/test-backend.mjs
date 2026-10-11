@@ -47,9 +47,9 @@ try {
   const refundB = await id("insert into public.refunds(payment_id,booking_id,amount_cents,reason) values($1,$2,5000,'Fixture')",[payB,bb]);
   await id("insert into public.payment_attempts(payment_id,provider,idempotency_key) values($1,'fixture','idempotency-1')",[payB]);
 
-  await check('All 19 public tables have RLS and FORCE RLS', async () => {
+  await check('All 20 public tables have RLS and FORCE RLS', async () => {
     const { rows } = await db.query("select relname,relrowsecurity,relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'");
-    assert.equal(rows.length,19); assert.ok(rows.every(r=>r.relrowsecurity && r.relforcerowsecurity));
+    assert.equal(rows.length,20); assert.ok(rows.every(r=>r.relrowsecurity && r.relforcerowsecurity));
   });
   await check('Anonymous cannot read any sensitive table or alter settings', () => asRole(db,'anon',{},async()=>{
     for (const table of ['profiles','customer_addresses','inventory_items','combo_items','booking_settings','bookings','booking_items','booking_status_history','availability_holds','availability_blocks','payments','payment_attempts','refunds','notification_logs','audit_logs']) {

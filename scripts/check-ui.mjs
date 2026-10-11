@@ -8,11 +8,17 @@ const browser = await browserType.launch({ headless: true, ...(browserType === c
 await mkdir("test-results", { recursive: true });
 const results = [];
 const errors = [];
+let cancelledRscRequests = 0;
 const page = await browser.newPage();
 page.setDefaultTimeout(10000);
 page.on("pageerror", error => errors.push(error.message));
 page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
-page.on("requestfailed", request => errors.push(`Request failed: ${request.url()}`));
+page.on("requestfailed", request => {
+  // Next cancels speculative RSC fetches when navigation supersedes them.
+  // HTTP failures and all other network errors remain failures of this test.
+  if (request.failure()?.errorText === "net::ERR_ABORTED" && new URL(request.url()).searchParams.has("_rsc")) {cancelledRscRequests++;return;}
+  errors.push(`Request failed: ${new URL(request.url()).pathname}`);
+});
 page.on("response", response => { if (response.status() >= 400 && !response.url().endsWith("/rota-inexistente-qa")) errors.push(`HTTP ${response.status()}: ${response.url()}`); });
 const base = process.env.PREVIEW_URL || "http://127.0.0.1:3000";
 try {
@@ -183,7 +189,7 @@ try {
   const missing = await page.request.get(`${base}/rota-inexistente-qa`);
   assert.equal(missing.status(), 404);
   assert.deepEqual(errors, []);
-  await writeFile("test-results/report.json", JSON.stringify({ results, interactions: "passed", keyboard: "passed", reducedMotion: "passed", enlargedText: "passed", errors }, null, 2));
+  await writeFile("test-results/report.json", JSON.stringify({ results, interactions: "passed", keyboard: "passed", reducedMotion: "passed", enlargedText: "passed", cancelledRscRequests, errors }, null, 2));
   console.log(JSON.stringify({ viewports: results.length, interactions: "passed", errors }, null, 2));
 } finally {
   await browser.close();

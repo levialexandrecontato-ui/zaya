@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+const photoHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -11,9 +12,12 @@ const nextConfig: NextConfig = {
     browserToTerminal: false,
     incomingRequests: { ignore: [/\/admin(?:\/|\?|$)/] },
   },
-  // The temporary reference crops are already small WebP assets; avoid upscaling them.
-  // Enable the default optimizer when higher-resolution kit photography is supplied.
-  images: { unoptimized: true },
+  images: {
+    remotePatterns: photoHost ? [{ protocol: photoHost.protocol === "https:" ? "https" : "http", hostname: photoHost.hostname, port: photoHost.port, pathname: "/storage/v1/object/public/zaya-product-images/**", search: "" }] : [],
+    qualities: [75,85], maximumRedirects: 0, maximumResponseBody: 5*1024*1024,
+    // Only the isolated local Supabase fixture uses a loopback image host.
+    dangerouslyAllowLocalIP: photoHost?.hostname === "127.0.0.1" || photoHost?.hostname === "localhost",
+  },
 };
 
 export default nextConfig;

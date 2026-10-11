@@ -3,7 +3,7 @@ import { asRole } from './database.mjs';
 
 // Local HTTP protocol fixture. SQL identifiers come only from this fixed allowlist
 // and database metadata. All values are bound; production RLS executes unchanged.
-const tables=new Set(['categories','products','product_images','inventory_items','combos','combo_items','availability_blocks','availability_holds','bookings','booking_items','booking_settings','audit_logs']);
+const tables=new Set(['categories','products','product_images','product_addons','inventory_items','combos','combo_items','availability_blocks','availability_holds','bookings','booking_items','booking_settings','audit_logs']);
 export function commerceHttp(db,serialize,diagnostics=[]) {
   const uploads=new Map();
   return async function handle(request,response,url,claims) {
@@ -32,6 +32,7 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
           commerce_cart:['select public.commerce_cart($1,$2,$3::jsonb,$4::date,$5) as value',[body.p_gateway_key,body.p_cart_token,JSON.stringify(body.p_items),body.p_event_date||null,body.p_action]],
           admin_save_product:['select public.admin_save_product($1::jsonb,$2::uuid[],$3::uuid) as value',[JSON.stringify(body.p_document),body.p_resources,body.p_product||null]],
           admin_product_image:['select public.admin_product_image($1::uuid,$2) as value',[body.p_image,body.p_action]],
+          admin_product_photo:['select public.admin_product_photo($1::uuid,$2,$3::uuid,$4::jsonb) as value',[body.p_product,body.p_action,body.p_image||null,JSON.stringify(body.p_document||{})]],
         };
         if(!operations[rpc]) {send(404,{message:'Fixture RPC unavailable'});return true;}
         const [sql,values]=operations[rpc];const result=await query(sql,values);send(200,result.rows[0].value);return true;
@@ -64,7 +65,7 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
         else if(request.method==='PATCH') {const bindings=keys.map(key=>{values.push(body[key]);return `${identifier(key)}=$${values.length}`;});rows=(await query(`update public.${table} set ${bindings.join(',')}${filter} returning *`,values)).rows;}
         else {send(405,{message:'Fixture method denied'});return true;}
       }
-      if(single && rows.length!==1) send(406,{code:'PGRST116',message:'Expected one row'});else send(request.method==='POST'?201:200,single?rows[0]:rows);
+      if(single && rows.length!==1) send(406,{code:'PGRST116',message:'Expected one row',details:`The result contains ${rows.length} rows`});else send(request.method==='POST'?201:200,single?rows[0]:rows);
       return true;
     } catch(error) {diagnostics.push({path:url.pathname,code:error.code||'fixture_error'});send(error.code==='42501'?403:400,{code:error.code||'fixture_error',message:'Fixture SQL rejected'});return true;}
   };

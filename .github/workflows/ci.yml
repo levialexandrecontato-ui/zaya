@@ -23,5 +23,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:backend
       - run: pnpm test:commerce
+      - run: pnpm test:catalog
       - run: pnpm build
       - run: pnpm check:secrets

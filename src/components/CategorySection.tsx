@@ -4,7 +4,7 @@ import type { Category } from "@/types/catalog";
 
 export function CategoryCard({ category }: { category: Category }) {
   return <a href={`#decoracoes?categoria=${category.slug}`} data-category-id={category.id} className={`category-card category-${category.slug}`} aria-label={`Ver decorações ${category.name}`}>
-    {category.image ? <Image src={category.image} alt={`Decoração para festa ${category.name}`} fill sizes="(max-width: 767px) 55vw, 20vw" /> : <span className="photo-placeholder">{category.name}</span>}
+    {category.image ? <Image src={category.image} alt={`Decoração para festa ${category.name}`} fill sizes="(max-width: 767px) 55vw, 20vw" unoptimized={category.image.startsWith("/")} /> : <span className="photo-placeholder">{category.name}</span>}
     <div className="category-label"><span>{category.name}</span><span className="circle-arrow"><ArrowRight size={19} /></span></div>
   </a>;
 }

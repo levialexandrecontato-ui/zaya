@@ -764,6 +764,57 @@ export type Database = {
           },
         ]
       }
+      product_addons: {
+        Row: {
+          addon_product_id: string
+          archived_at: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          price_override_cents: number | null
+          product_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          addon_product_id: string
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          price_override_cents?: number | null
+          product_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          addon_product_id?: string
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          price_override_cents?: number | null
+          product_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_addons_addon_product_id_fkey"
+            columns: ["addon_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_addons_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_images: {
         Row: {
           alt_text: string
@@ -966,6 +1017,15 @@ export type Database = {
       admin_product_image: {
         Args: { p_action: string; p_image: string }
         Returns: undefined
+      }
+      admin_product_photo: {
+        Args: {
+          p_action: string
+          p_document?: Json
+          p_image?: string
+          p_product: string
+        }
+        Returns: string
       }
       admin_save_product: {
         Args: { p_document: Json; p_product?: string; p_resources: string[] }

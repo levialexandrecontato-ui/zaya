@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { mkdir,writeFile } from 'node:fs/promises';
+import nextEnv from '@next/env';
+import { createClient } from '@supabase/supabase-js';
+import { getSupabaseConfig } from '../src/lib/supabase/config.ts';
+import { officialProject,supabaseCli,verifyOfficialProject } from './supabase-project.mjs';
+await verifyOfficialProject({requireLink:true});
+nextEnv.loadEnvConfig(process.cwd(),true);
+const {url,publishableKey}=getSupabaseConfig();assert.equal(new URL(url).hostname,`${officialProject.ref}.supabase.co`);
+const db=createClient(url,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+assert.equal((await db.from('product_addons').select('id').limit(1)).error?.code,'42501');
+assert.equal((await db.from('product_images').select('id').limit(1)).error,null);
+assert.equal((await db.rpc('admin_product_photo',{p_product:crypto.randomUUID(),p_action:'archive',p_image:crypto.randomUUID()})).error?.code,'42501');
+const sql=`begin read only;
+do $$
+declare p uuid; image uuid;
+begin
+ select id into p from public.products limit 1; select id into image from public.product_images limit 1;
+ if has_function_privilege('anon','public.admin_product_photo(uuid,text,uuid,jsonb)','EXECUTE') then raise exception 'Anon RPC exposed'; end if;
+ if has_table_privilege('anon','public.product_addons','INSERT') or has_table_privilege('authenticated','public.product_addons','DELETE') then raise exception 'Excess grants'; end if;
+ perform set_config('request.jwt.claims','{}',true);
+ execute 'set local role authenticated';
+ if public.current_admin_access() then raise exception 'Role alone grants admin'; end if;
+ if exists(select 1 from public.product_addons) then raise exception 'Addon administration exposed'; end if;
+ begin perform public.admin_product_photo(coalesce(p,gen_random_uuid()),'archive',coalesce(image,gen_random_uuid())); raise exception 'Sessionless photo mutation accepted'; exception when insufficient_privilege then null; end;
+ execute 'reset role';
+end $$;
+rollback;
+select 'passed' as result;`;
+await mkdir('.infra-temp',{recursive:true});await mkdir('test-results',{recursive:true});
+await writeFile('.infra-temp/catalog-readonly.sql',sql);
+const result=JSON.parse(supabaseCli(['db','query','--linked','--project-ref',officialProject.ref,'--file','.infra-temp/catalog-readonly.sql','--output','json']));
+assert.equal(result.rows?.[0]?.result,'passed');
+await writeFile('test-results/catalog-real.json',JSON.stringify({project:officialProject,status:'passed',checks:['Actual anonymous Data API: addon denied, active catalog images readable, photo RPC denied','Actual PostgreSQL: grants and RLS, sessionless authenticated role cannot access addon rows or mutate photos'],productionMutations:0,limitations:['Real authorised upload/admin UX is tested locally with signed fixture sessions; not a new manual production login','No synthetic records or accounts inserted into production']},null,2));
+console.log('Catálogo real: Data API e RLS/grants passaram. Zero registros de teste criados em produção.');

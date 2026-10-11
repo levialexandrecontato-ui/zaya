@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { formatPrice } from "@/lib/catalog/price";
 import type { Product, Category } from "@/types/catalog";
 export function ProductCard({ product }: { product: Product }) {
-  return <article className="product-card" data-category-id={product.categoryId} id={`produto-${product.id}`}><Link className="product-photo" href={`/decoracoes/${product.slug}`} aria-label={`Ver detalhes de ${product.name}`}>{product.images[0] ? <Image src={product.images[0]} alt={product.name} fill sizes="(max-width: 767px) 75vw, (max-width: 1023px) 45vw, 25vw"/> : <span className="photo-placeholder">Fotografia em breve</span>}</Link>
+  return <article className="product-card" data-category-id={product.categoryId} id={`produto-${product.id}`}><Link className="product-photo" href={`/decoracoes/${product.slug}`} aria-label={`Ver detalhes de ${product.name}`}>{product.photos[0] ? <Image src={product.photos[0].src} alt={product.photos[0].altText} fill sizes="(max-width: 767px) 75vw, (max-width: 1023px) 45vw, 25vw"/> : <span className="photo-placeholder">Fotografia em breve</span>}</Link>
     <div className="product-copy"><h3>{product.name}</h3><p className="product-price">{formatPrice(product.price)}</p><p className="product-description">{product.description}</p><Link className="button-outline" href={`/decoracoes/${product.slug}`}>Ver kit <ArrowRight size={17}/></Link></div></article>;
 }
 export function FeaturedProducts({ categories,products,unavailable=false }: { categories: Category[];products: Product[];unavailable?: boolean }) {
