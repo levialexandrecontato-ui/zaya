@@ -36,7 +36,7 @@ console.log('Real Data API: anonymous sensitive reads/settings writes/admin RPC 
 // nextval is non-transactional: successful probes leave harmless code gaps, never reset.
 const sql=`begin;
 do $$
-declare p uuid; c uuid; prod uuid; b uuid; pay uuid; attempt uuid; refund uuid; code text; settings_id uuid; audit_before bigint; object_id uuid;
+declare p uuid; c uuid; prod uuid; b uuid; pay uuid; attempt uuid; refund uuid; code text; settings_id uuid; audit_before bigint; object_id uuid; touched integer;
 begin
   insert into public.profiles(full_name) values ('Homologacao transitoria') returning id into p;
   begin insert into public.profiles(id,full_name) values (p,'Colisao transitoria'); raise exception 'Duplicate UUID accepted'; exception when unique_violation then null; end;
@@ -71,7 +71,8 @@ begin
   execute 'set local role authenticated';
   if exists(select 1 from public.profiles where id=p) or exists(select 1 from public.bookings where id=b) or exists(select 1 from public.payments where id=pay) or exists(select 1 from public.refunds where id=refund) then raise exception 'Authenticated role without identity can read sensitive rows'; end if;
   if public.current_admin_access() then raise exception 'Auth role alone grants admin'; end if;
-  begin update public.booking_settings set deposit_percentage=1; raise exception 'Authenticated settings write accepted'; exception when insufficient_privilege then null; end;
+  update public.booking_settings set deposit_percentage=1; get diagnostics touched=row_count;
+  if touched<>0 then raise exception 'Unauthorised settings write accepted'; end if;
   begin update public.payments set status='paid' where id=pay; raise exception 'Authenticated financial write accepted'; exception when insufficient_privilege then null; end;
   begin insert into public.audit_logs default values; raise exception 'Arbitrary audit insert accepted'; exception when insufficient_privilege then null; end;
   begin update public.audit_logs set action='UPDATE'; raise exception 'Audit update accepted'; exception when insufficient_privilege then null; end;

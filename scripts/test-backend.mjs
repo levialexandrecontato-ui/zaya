@@ -65,7 +65,9 @@ try {
     }
     assert.equal((await db.query('select id from public.profiles')).rows.length,1);
     assert.equal((await db.query('select id from public.bookings')).rows.length,1);
-    for (const table of ['bookings','payments','refunds','booking_settings','profiles']) {
+    assert.equal((await db.query('update public.booking_settings set deposit_percentage=1 returning id')).rows.length,0);
+    await rejects('insert into public.booking_settings default values',[],'42501');
+    for (const table of ['bookings','payments','refunds','profiles']) {
       await rejects(`update public.${table} set id=id`,[],'42501');
       await rejects(`delete from public.${table}`,[],'42501');
       await rejects(`insert into public.${table} default values`,[],'42501');
@@ -85,7 +87,7 @@ try {
     assert.equal((await one('select public.current_admin_access() as allowed')).allowed,true);
     assert.equal((await db.query('select id from public.bookings')).rows.length,2);
     assert.ok((await db.query('select id from public.audit_logs')).rows.length>0);
-    for(const table of ['bookings','payments','refunds','audit_logs','booking_settings']) await rejects(`update public.${table} set id=id`,[],'42501');
+    for(const table of ['bookings','payments','refunds','audit_logs']) await rejects(`update public.${table} set id=id`,[],'42501');
     await rejects('delete from public.audit_logs',[],'42501');
   }));
   await check('Revoked membership takes effect immediately',async()=>{
@@ -180,10 +182,10 @@ try {
     assert.ok(!JSON.stringify(audit).includes('Fixture B'));
   });
   await check('Active/converted holds exclude duplicate physical item/date',async()=>{
-    const hold = await id("insert into public.availability_holds(customer_id,inventory_item_id,event_date,expires_at) values($1,$2,'2030-06-30',now()+interval '1 hour')",[pa,inventory]);
-    await rejects("insert into public.availability_holds(customer_id,inventory_item_id,event_date,expires_at) values($1,$2,'2030-06-30',now()+interval '1 hour')",[pb,inventory],'23505');
+    const hold = await id("insert into public.availability_holds(customer_id,inventory_item_id,event_date,start_at,end_at,expires_at) values($1,$2,'2030-06-30','2030-06-30T12:00:00Z','2030-07-01T12:00:00Z',now()+interval '1 hour')",[pa,inventory]);
+    await rejects("insert into public.availability_holds(customer_id,inventory_item_id,event_date,start_at,end_at,expires_at) values($1,$2,'2030-06-30','2030-06-30T12:00:00Z','2030-07-01T12:00:00Z',now()+interval '1 hour')",[pb,inventory],'23P01');
     await db.query("update public.availability_holds set status='released' where id=$1",[hold]);
-    await id("insert into public.availability_holds(customer_id,inventory_item_id,event_date,expires_at) values($1,$2,'2030-06-30',now()+interval '1 hour')",[pb,inventory]);
+    await id("insert into public.availability_holds(customer_id,inventory_item_id,event_date,start_at,end_at,expires_at) values($1,$2,'2030-06-30','2030-06-30T12:00:00Z','2030-07-01T12:00:00Z',now()+interval '1 hour')",[pb,inventory]);
     assert.equal((await one('select count(*)::integer as n from public.availability_holds')).n,2);
   });
   await check('Storage public read, customer writes denied, authorized admin writes only to product bucket',async()=>{

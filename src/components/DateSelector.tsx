@@ -25,7 +25,7 @@ export function DateSelector({ compact = false, contextual = false }: { compact?
       <form onSubmit={(event) => { event.preventDefault(); chooseDate(date); setOpen(false); document.getElementById("decoracoes")?.scrollIntoView({ behavior: "auto" }); }}>
         <label htmlFor={inputId}>Data da festa</label>
         <input id={inputId} type="date" min={minimum || undefined} required value={date} onChange={(event) => setDate(event.target.value)} />
-        <p className="field-note">A escolha da data não confirma uma reserva. A disponibilidade será informada futuramente.</p>
+        <p className="field-note">A escolha da data não confirma uma reserva. Verifique a disponibilidade na decoração ou no carrinho.</p>
         <button className="button-primary" type="submit">Explorar decorações <ArrowRight size={19} /></button>
       </form>
     </Dialog>

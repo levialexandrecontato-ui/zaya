@@ -6,7 +6,7 @@ import { verifyOfficialProject } from './supabase-project.mjs';
 const project=await verifyOfficialProject({requireLink:true});
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage();
-const base='http://127.0.0.1:3000';
+const base=process.env.PREVIEW_URL || 'http://127.0.0.1:3000';
 let consoleErrors=0;
 page.on('pageerror',()=>consoleErrors++);
 page.on('console',message=>{if(message.type()==='error')consoleErrors++;});

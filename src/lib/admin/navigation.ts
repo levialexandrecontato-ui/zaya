@@ -8,6 +8,6 @@ export const adminSections = [
   { slug: "pagamentos", label: "Pagamentos", description: "Pagamentos e tentativas de cobrança." },
   { slug: "reembolsos", label: "Reembolsos", description: "Histórico das operações de reembolso." },
   { slug: "mensagens", label: "Mensagens", description: "Registros das notificações." },
-  { slug: "configuracoes", label: "Configurações", description: "Regras comerciais vigentes. Consulta sem edição nesta fase." },
+  { slug: "configuracoes", label: "Configurações", description: "Período de retirada/devolução e regras comerciais vigentes." },
   { slug: "auditoria", label: "Auditoria", description: "Rastreabilidade das ações administrativas." },
 ] as const;

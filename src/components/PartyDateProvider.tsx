@@ -1,11 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { validDate } from "@/lib/commerce/validation";
+import { useStoredPartyDate } from "@/lib/browser-storage";
 
 const PartyDateContext = createContext<{ chosenDate: string; chooseDate: (date: string) => void } | null>(null);
 
 export function PartyDateProvider({ children }: { children: ReactNode }) {
-  const [chosenDate, chooseDate] = useState("");
+  const [chosenDate,setChosenDate] = useStoredPartyDate();
+  function chooseDate(date: string) { if (validDate(date)) setChosenDate(date); }
   return <PartyDateContext.Provider value={{ chosenDate, chooseDate }}>{children}</PartyDateContext.Provider>;
 }
 

@@ -130,33 +130,31 @@ try {
   await dateDialog.getByRole("button", { name: "Explorar decorações" }).click();
   await dateDialog.waitFor({ state: "hidden" });
   assert.ok(await page.getByRole("button", { name: "18 de dezembro de 2027" }).count());
-  await page.getByRole("button", { name: "Ver kit", exact: true }).first().click();
-  const productDialog = page.getByRole("dialog", { name: "Kit Marie", exact: true });
-  assert.equal(await productDialog.isVisible(), true);
-  await page.keyboard.press("Escape");
-  assert.equal(await productDialog.evaluate(element => element.open), true, "Retain native modal during exit");
-  await productDialog.waitFor({ state: "hidden" });
-  await page.getByRole("link", { name: "Ver decorações Teen" }).click();
-  await page.waitForFunction(() => document.querySelectorAll(".product-card").length === 1);
-  assert.equal(await page.locator(".product-card").count(), 1);
-  assert.equal(await page.locator(".product-card h3").innerText(), "Kit 15 Anos");
-  await page.getByRole("button", { name: "Casal", exact: true }).click();
-  await page.locator(".empty-products").waitFor({ state: "visible" });
-  assert.equal(await page.locator(".empty-products").isVisible(), true);
-  await page.getByRole("button", { name: "Todas", exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll(".product-card").length === 4);
-  await page.locator(".product-track").scrollIntoViewIfNeeded();
-  await page.getByRole("button", { name: "Próximas decorações" }).click();
-  await page.waitForFunction(() => document.querySelector(".product-track").scrollLeft > 0);
-  assert.ok(await page.locator(".category-track").evaluate(element => element.scrollWidth > element.clientWidth));
-  await page.locator(".category-track").evaluate(element => { element.scrollLeft = element.scrollWidth; });
-  assert.ok(await page.locator(".category-track").evaluate(element => element.scrollLeft > 0));
+  await page.getByRole("button", { name: "Ver todas as decorações" }).click();
+  const catalog = await page.locator(".product-card").evaluateAll(cards => cards.map(card => ({ categoryId: card.dataset.categoryId, name: card.querySelector("h3").textContent })));
+  const firstCategory = page.locator(".category-card").first();
+  if (await firstCategory.count()) {
+    const categoryId = await firstCategory.getAttribute("data-category-id");
+    await firstCategory.click();
+    await page.waitForFunction(() => document.querySelector('.catalog-state')?.getAttribute('aria-busy') === 'false');
+    assert.equal(await page.locator(".product-card").count(),catalog.filter(p=>p.categoryId===categoryId).length);
+  }
+  const allFilter = page.getByRole("button", { name: "Todas", exact: true });
+  if (await allFilter.count()) {await allFilter.click();await page.waitForFunction(() => document.querySelector('.catalog-state')?.getAttribute('aria-busy') === 'false');assert.equal(await page.locator(".product-card").count(),catalog.length);}
+  await page.getByRole("button", { name: "Abrir carrinho", exact: true }).filter({visible:true}).click();
+  const cartDialog = page.getByRole("dialog",{name:"Sua festa, no carrinho"});
+  await cartDialog.waitFor();await page.keyboard.press("Escape");
+  assert.equal(await cartDialog.evaluate(element=>element.open),true,"Retain modal during exit");await cartDialog.waitFor({state:"hidden"});
+  if (await page.locator(".category-track").count()) {await page.locator(".category-track").evaluate(element=>{element.scrollLeft=element.scrollWidth;});}
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Buscar decorações", exact: true }).filter({ visible: true }).click();
-  await page.getByLabel("Qual tema você procura?").fill("Stitch");
-  assert.equal(await page.locator(".search-results a").count(), 1);
-  await page.locator(".search-results a").click();
-  assert.ok(page.url().endsWith("#produto-stitch"));
+  await page.getByLabel("Qual tema você procura?").fill("tema-inexistente-qa");
+  assert.equal(await page.locator(".search-results a").count(), 0);
+  await page.keyboard.press("Escape");
+  const searchDialog=page.getByRole("dialog",{name:"Encontre sua decoração"});
+  // Chromium first clears a nonempty native search input, then closes the dialog.
+  if(await searchDialog.isVisible()) {assert.equal(await page.getByLabel("Qual tema você procura?").inputValue(),"");await page.keyboard.press("Escape");}
+  await searchDialog.waitFor({state:"hidden"});
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Minha reserva", exact: true }).filter({ visible: true }).click();
   await page.getByRole("dialog", { name: "Sua próxima comemoração" }).waitFor({ state: "visible" });

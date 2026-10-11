@@ -1,10 +1,11 @@
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { readdir, readFile } from 'node:fs/promises';
 
 // Disposable PostgreSQL WASM database. Only Auth/Storage platform schemas are
 // fixtures; all Zaya SQL, RLS, roles, constraints and triggers run unmodified.
 export async function createTestDatabase() {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { btree_gist } });
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
     create role service_role nologin bypassrls;

@@ -178,6 +178,43 @@ svg { flex-shrink: 0; stroke-width: 1.75; }
 .zaya-dialog[data-state="open"] { opacity: 1; transform: none; }
 .zaya-dialog::backdrop { background: rgb(68 32 21 / .5); opacity: 0; transition: opacity var(--motion-panel) var(--ease); }
 .zaya-dialog[data-state="open"]::backdrop { opacity: 1; }
+.cart-button { position:relative; flex-shrink:0; }
+.mobile-cart { margin-left:auto; }
+@media(max-width:1023px) { .header-inner { gap:12px; } }
+.cart-badge { position:absolute; top:0; right:0; min-width:18px; min-height:18px; border-radius:20px; background:var(--primary); color:white; font-size:10px; display:grid; place-items:center; padding:2px; }
+.cart-drawer { inset:0 0 0 auto; margin:0; width:min(460px,100%); max-height:100dvh; height:100dvh; border-radius:24px 0 0 24px; transform:translateX(24px); background:white; }
+.cart-drawer .dialog-content { display:grid; gap:18px; padding:64px 20px 28px; }
+.cart-list { list-style:none; padding:0; display:grid; gap:16px; }
+.cart-list li { padding:16px 0; border-bottom:1px solid var(--cream); display:grid; gap:12px; }
+.cart-list strong { display:block; margin-top:8px; color:var(--primary); }
+.quantity-controls { display:flex; align-items:center; gap:8px; }
+.quantity-controls button:last-child { margin-left:auto; }
+.cart-summary { display:grid; gap:12px; padding:20px; border-radius:18px; background:var(--cream); }
+.cart-summary div { display:flex; justify-content:space-between; gap:12px; }
+.cart-summary strong { white-space:nowrap; }
+.cart-empty { display:grid; gap:20px; padding:24px 0; }
+.commerce-message { padding:14px 16px; border-radius:16px; background:var(--cream); color:var(--foreground); line-height:1.6; overflow-wrap:anywhere; }
+.commerce-message p { margin-top:8px; }
+.button-primary:disabled,.button-outline:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+.photo-placeholder { position:absolute; inset:0; display:grid; place-items:center; background:var(--cream); color:var(--foreground); padding:20px; text-align:center; }
+.rental-page { padding-top:32px; padding-bottom:64px; }
+.rental-back { display:inline-flex; padding:12px 0; margin-bottom:24px; color:var(--primary); }
+.rental-layout { display:grid; gap:28px; }
+.rental-photo { position:relative; min-height:300px; aspect-ratio:1; border-radius:28px; overflow:hidden; }
+.rental-photo img { object-fit:cover; }
+.rental-thumbnails { display:flex; gap:12px; overflow-x:auto; margin-top:16px; padding:4px; }
+.rental-thumbnails button { flex-shrink:0; border:2px solid transparent; border-radius:16px; overflow:hidden; padding:0; background:transparent; }
+.rental-thumbnails button[aria-pressed="true"] { border-color:var(--primary); }
+.rental-thumbnails img { object-fit:cover; }
+.rental-copy { display:grid; align-content:start; gap:16px; min-width:0; }
+.rental-copy h1 { font-size:clamp(38px,5vw,64px); line-height:1.06; overflow-wrap:anywhere; }
+.rental-copy h2 { font-size:28px; }
+.rental-copy ul { padding-left:22px; }
+.rental-action { display:grid; gap:12px; border-top:1px solid var(--cream); padding-top:20px; }
+.rental-action small { color:var(--muted); line-height:1.6; }
+.admin-editor { background:#faf8f5; }
+@media(min-width:768px) { .rental-layout { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:40px; } .rental-action { position:sticky; top:20px; } }
+@media(min-width:1024px) { .mobile-cart { display:none; } }
 @starting-style {
   .zaya-dialog[data-state="open"] { opacity: 0; transform: translateY(8px) scale(.985); }
   .zaya-dialog[data-state="open"]::backdrop { opacity: 0; }

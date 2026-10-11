@@ -4,8 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { lockBodyScroll } from "@/lib/body-scroll";
 
-export function Dialog({ open, onClose, title, children }: {
-  open: boolean; onClose: () => void; title: string; children: ReactNode;
+export function Dialog({ open, onClose, title, children, className = "" }: {
+  open: boolean; onClose: () => void; title: string; children: ReactNode; className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const releaseScroll = useRef<(() => void) | null>(null);
@@ -26,7 +26,7 @@ export function Dialog({ open, onClose, title, children }: {
   }, [open]);
   useEffect(() => () => { releaseScroll.current?.(); }, []);
   return (
-    <dialog ref={ref} className="zaya-dialog" aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} onClose={() => { releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
+    <dialog ref={ref} className={`zaya-dialog ${className}`} aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} onClose={() => { releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="dialog-content">
         <button className="icon-button dialog-close" aria-label="Fechar" onClick={onClose}><X /></button>

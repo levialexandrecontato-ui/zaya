@@ -52,31 +52,37 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          end_at: string | null
           end_date: string
           id: string
           inventory_item_id: string
           reason: string
           released_at: string | null
+          start_at: string | null
           start_date: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          end_at?: string | null
           end_date: string
           id?: string
           inventory_item_id: string
           reason: string
           released_at?: string | null
+          start_at?: string | null
           start_date: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          end_at?: string | null
           end_date?: string
           id?: string
           inventory_item_id?: string
           reason?: string
           released_at?: string | null
+          start_at?: string | null
           start_date?: string
         }
         Relationships: [
@@ -91,39 +97,48 @@ export type Database = {
       }
       availability_holds: {
         Row: {
+          attempt_id: string | null
           booking_id: string | null
           created_at: string
           customer_id: string | null
+          end_at: string | null
           event_date: string
           expired_at: string | null
           expires_at: string
           id: string
           inventory_item_id: string
           session_reference: string | null
+          start_at: string | null
           status: string
         }
         Insert: {
+          attempt_id?: string | null
           booking_id?: string | null
           created_at?: string
           customer_id?: string | null
+          end_at?: string | null
           event_date: string
           expired_at?: string | null
           expires_at: string
           id?: string
           inventory_item_id: string
           session_reference?: string | null
+          start_at?: string | null
           status?: string
         }
         Update: {
+          attempt_id?: string | null
           booking_id?: string | null
           created_at?: string
           customer_id?: string | null
+          end_at?: string | null
           event_date?: string
           expired_at?: string | null
           expires_at?: string
           id?: string
           inventory_item_id?: string
           session_reference?: string | null
+          start_at?: string | null
           status?: string
         }
         Relationships: [
@@ -219,6 +234,10 @@ export type Database = {
           id: string
           nonpayment_refund_percentage_of_deposit: number
           nonpayment_retention_percentage_of_deposit: number
+          pickup_day_offset: number | null
+          pickup_time: string | null
+          return_day_offset: number | null
+          return_time: string | null
           singleton: boolean
           updated_at: string
           updated_by: string | null
@@ -233,6 +252,10 @@ export type Database = {
           id?: string
           nonpayment_refund_percentage_of_deposit: number
           nonpayment_retention_percentage_of_deposit: number
+          pickup_day_offset?: number | null
+          pickup_time?: string | null
+          return_day_offset?: number | null
+          return_time?: string | null
           singleton?: boolean
           updated_at?: string
           updated_by?: string | null
@@ -247,6 +270,10 @@ export type Database = {
           id?: string
           nonpayment_refund_percentage_of_deposit?: number
           nonpayment_retention_percentage_of_deposit?: number
+          pickup_day_offset?: number | null
+          pickup_time?: string | null
+          return_day_offset?: number | null
+          return_time?: string | null
           singleton?: boolean
           updated_at?: string
           updated_by?: string | null
@@ -310,11 +337,13 @@ export type Database = {
           default_retention_percentage_snapshot: number
           deposit_cents: number | null
           deposit_percentage_snapshot: number
+          end_at: string | null
           event_date: string
           id: string
           nonpayment_refund_percentage_snapshot: number
           public_code: string
           source: string
+          start_at: string | null
           status: string
           total_cents: number
           updated_at: string
@@ -334,11 +363,13 @@ export type Database = {
           default_retention_percentage_snapshot: number
           deposit_cents?: number | null
           deposit_percentage_snapshot: number
+          end_at?: string | null
           event_date: string
           id?: string
           nonpayment_refund_percentage_snapshot: number
           public_code?: string
           source: string
+          start_at?: string | null
           status?: string
           total_cents?: number
           updated_at?: string
@@ -358,11 +389,13 @@ export type Database = {
           default_retention_percentage_snapshot?: number
           deposit_cents?: number | null
           deposit_percentage_snapshot?: number
+          end_at?: string | null
           event_date?: string
           id?: string
           nonpayment_refund_percentage_snapshot?: number
           public_code?: string
           source?: string
+          start_at?: string | null
           status?: string
           total_cents?: number
           updated_at?: string
@@ -775,6 +808,7 @@ export type Database = {
       products: {
         Row: {
           category_id: string
+          combo_id: string | null
           created_at: string
           deleted_at: string | null
           description: string | null
@@ -789,6 +823,7 @@ export type Database = {
         }
         Insert: {
           category_id: string
+          combo_id?: string | null
           created_at?: string
           deleted_at?: string | null
           description?: string | null
@@ -803,6 +838,7 @@ export type Database = {
         }
         Update: {
           category_id?: string
+          combo_id?: string | null
           created_at?: string
           deleted_at?: string | null
           description?: string | null
@@ -821,6 +857,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_combo_id_fkey"
+            columns: ["combo_id"]
+            isOneToOne: false
+            referencedRelation: "combos"
             referencedColumns: ["id"]
           },
         ]
@@ -920,6 +963,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_product_image: {
+        Args: { p_action: string; p_image: string }
+        Returns: undefined
+      }
+      admin_save_product: {
+        Args: { p_document: Json; p_product?: string; p_resources: string[] }
+        Returns: string
+      }
+      admin_set_product_components: {
+        Args: { p_product: string; p_resources: string[] }
+        Returns: undefined
+      }
+      catalog_components: { Args: { p_product: string }; Returns: Json }
+      commerce_cart: {
+        Args: {
+          p_action?: string
+          p_cart_token: string
+          p_event_date?: string
+          p_gateway_key: string
+          p_items: Json
+        }
+        Returns: Json
+      }
       current_admin_access: { Args: never; Returns: boolean }
     }
     Enums: {

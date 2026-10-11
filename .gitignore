@@ -24,6 +24,3 @@ supabase/.branches/
 src/lib/supabase/database.types.ts.tmp
 .env*
 !.env.example
-
-.vercel
-.env*

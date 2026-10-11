@@ -1,6 +1,6 @@
 "use client";
 
-import { formatPrice } from "@/data/products";
+import { formatPrice } from "@/lib/catalog/price";
 
 export const reservationSteps = ["Produto", "Data", "Dados pessoais", "Retirada", "Resumo", "Pagamento", "Confirmação"] as const;
 

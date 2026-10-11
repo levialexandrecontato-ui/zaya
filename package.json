@@ -24,6 +24,8 @@
     "check:rls-idor-real": "node scripts/check-rls-idor-real.mjs",
     "check:ui": "node scripts/check-ui.mjs",
     "test:backend": "node scripts/test-backend.mjs",
+    "test:commerce": "node scripts/test-commerce.mjs",
+    "check:commerce-ui": "node scripts/check-commerce-ui.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:admin": "node scripts/check-admin.mjs"

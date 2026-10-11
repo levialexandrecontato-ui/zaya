@@ -36,6 +36,22 @@
 .form button { background:#b5341c; color:white; border:0; border-radius:8px; min-height:48px; font-weight:700; cursor:pointer; }
 .backLink { display:inline-flex; align-items:center; min-height:44px; color:#a83218; margin-top:20px; }
 .error { color:#9b2816; background:#fff0e9; padding:12px; border-radius:8px; font-size:14px; line-height:1.5; }
+.form select,.form textarea { width:100%; min-width:0; padding:12px; border:1px solid #cbbdb2; border-radius:8px; background:#fff; font:inherit; color:#34231d; }
+.form select { min-height:48px; }
+.form fieldset { min-width:0; padding:12px; border:1px solid #e7ded5; border-radius:12px; }
+.form .checkbox { display:flex; align-items:center; gap:12px; min-height:44px; }
+.form .checkbox input { width:20px; height:20px; min-height:20px; flex-shrink:0; }
+.toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:24px; }
+.subheading { margin:32px 0 16px; font-size:24px; }
+.dateField { display:grid; gap:6px; }
+.dateField input { min-height:44px; min-width:0; padding:8px; border:1px solid #cbbdb2; border-radius:8px; font:inherit; }
+.imageEditor { display:grid; gap:16px; margin-top:28px; }
+.imageEditor label { display:grid; gap:8px; }
+.imageEditor input { width:100%; min-width:0; font:inherit; }
+.imageEditor article { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; }
+.imageEditor img { object-fit:cover; border-radius:12px; }
+.card h3 { font:700 18px/1.4 var(--font-body,sans-serif); }
+.form button:disabled { opacity:.6; cursor:wait; }
 .shell a:focus-visible,.shell button:focus-visible,.loginPage a:focus-visible,.loginPage input:focus-visible,.loginPage button:focus-visible { outline:3px solid #b5341c; outline-offset:3px; }
 @media(min-width:768px) { .navigation { grid-template-columns:repeat(4,minmax(0,1fr)); } .cards,.settings { grid-template-columns:repeat(2,minmax(0,1fr)); } .content { padding:32px; } }
 @media(min-width:1024px) { .workspace { grid-template-columns:232px minmax(0,1fr); } .sidebar { border-bottom:0; border-right:1px solid #e7ded5; } .navigation { grid-template-columns:minmax(0,1fr); position:sticky; top:16px; } .header { padding:20px 32px; } }

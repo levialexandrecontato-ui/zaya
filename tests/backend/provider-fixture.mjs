@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createHmac, createHash, timingSafeEqual, randomBytes } from 'node:crypto';
 import { validateNewPassword } from '../../src/lib/admin/password-policy.ts';
 import { createTestDatabase, asRole } from './database.mjs';
+import { commerceHttp } from './commerce-http.mjs';
 
 // Test-only Auth/PostgREST HTTP simulator. It is NOT a Supabase service.
 // Authorization and data reads still execute the production migrations' real RLS.
@@ -23,6 +24,8 @@ export async function startProviderFixture({port=0}={}) {
     queryQueue=next.catch(()=>{});
     return next;
   }
+  const diagnostics=[];
+  const handleCommerce=commerceHttp(db,serialize,diagnostics);
   function verify(token) {
     try {
       const [header,body,signature] = token.split('.');
@@ -58,6 +61,7 @@ export async function startProviderFixture({port=0}={}) {
     const send = (status,body)=>{response.statusCode=status; response.end(JSON.stringify(body));};
     const claims = verify(request.headers.authorization?.replace(/^Bearer /,'' ) ?? '');
     try {
+      if(await handleCommerce(request,response,url,claims)) return;
       if (url.pathname==='/auth/v1/.well-known/jwks.json') return send(200,{keys:[]});
       if (url.pathname==='/auth/v1/recover' && request.method==='POST') {
         let raw=''; for await(const chunk of request) raw+=chunk;
@@ -117,5 +121,5 @@ export async function startProviderFixture({port=0}={}) {
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
   base=`http://127.0.0.1:${server.address().port}`;
-  return { db,users,base,hits,recoveries,get passwordUpdates(){return passwordUpdates;},issueRecovery:(name,options={})=>issueSession(users.get(name),options.method||'recovery',options.expired||false),async close(){await new Promise(resolve=>server.close(resolve));await db.close();} };
+  return { db,users,base,hits,recoveries,diagnostics,get passwordUpdates(){return passwordUpdates;},issueRecovery:(name,options={})=>issueSession(users.get(name),options.method||'recovery',options.expired||false),async close(){await new Promise(resolve=>server.close(resolve));await db.close();} };
 }

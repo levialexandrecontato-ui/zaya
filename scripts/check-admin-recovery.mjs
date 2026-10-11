@@ -4,11 +4,15 @@ import { cp,mkdir,readFile,writeFile,symlink,readdir,realpath } from 'node:fs/pr
 import { resolve,join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { startProviderFixture } from '../tests/backend/provider-fixture.mjs';
+import { sourceFingerprint } from '../tests/backend/isolated-build.mjs';
 
 // Entirely isolated local protocol fixture + production Next + real PostgreSQL RLS.
 // Never sends test passwords/tokens to the official Supabase or touches .env.local.
 const root=process.cwd();
-const directory=resolve(root,'.infra-temp','recovery-qa');
+const candidate=resolve(root,'.infra-temp','commerce-qa');
+const reuse=await readFile(join(candidate,'source-hash'),'utf8').then(async hash=>hash===await sourceFingerprint(root)).catch(()=>false)
+  && await readFile(join(candidate,'.next/BUILD_ID'),'utf8').then(()=>true).catch(()=>false);
+const directory=reuse ? candidate : resolve(root,'.infra-temp','recovery-qa');
 assert.ok(directory.startsWith(resolve(root,'.infra-temp')+'\\') || directory.startsWith(resolve(root,'.infra-temp')+'/'));
 await mkdir(directory,{recursive:true}); await mkdir('test-results',{recursive:true});
 const fixture=await startProviderFixture({port:3131});
@@ -18,6 +22,7 @@ let server,browser,page,stage='isolated-copy',log='';
 const results={status:'running',environment:'Isolated Next production + local Auth protocol simulator + real PostgreSQL RLS; not remote Supabase Auth',checks:[]};
 async function report(){await writeFile('test-results/admin-recovery.json',JSON.stringify({...results,checkedAt:new Date().toISOString()},null,2));}
 try {
+  if(!reuse) {
   await Promise.all(['src','public','package.json','pnpm-lock.yaml','tsconfig.json','next-env.d.ts','postcss.config.mjs'].map(file=>cp(resolve(file),join(directory,file),{recursive:true})));
   await symlink(resolve('node_modules'),join(directory,'node_modules'),'junction').catch(async error=>{if(error.code!=='EEXIST') throw error; assert.equal(await realpath(join(directory,'node_modules')),await realpath(resolve('node_modules')));});
   const config=await readFile('next.config.ts','utf8');
@@ -32,6 +37,7 @@ try {
     console.error(lines.slice(0,4).map(line=>line.replace(/eyJ[A-Za-z0-9_.-]+/g,'[redacted]')).join('\n'));
   }
   assert.equal(buildCode,0,'Isolated build failed');
+  } else console.log('Recovery QA: build isolado verificado do mesmo código.');
   async function guard(dir) {for(const entry of await readdir(dir,{withFileTypes:true})) {const file=join(dir,entry.name); if(entry.isDirectory()) await guard(file); else if(entry.name.endsWith('.js')) assert.ok(!/[a-z]{20}\.supabase\.co/.test(await readFile(file,'utf8')),'QA build contains remote provider: refuse test credentials');}}
   await guard(join(directory,'.next/server'));
   const port=3130,base=`http://127.0.0.1:${port}`,path='/admin/reset-password';

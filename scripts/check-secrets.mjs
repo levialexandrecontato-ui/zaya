@@ -43,8 +43,10 @@ const source = [...new Set([...tracked.filter(f=>/\.(?:m?[jt]sx?|json|sql|md|ya?
 const browserFiles = [...await collect('.next/static'),...await collect('public'),...(await collect('.next/server/app')).filter(f=>f.endsWith('.html')), ...await collect('out')];
 assert.ok(await stat('.next/BUILD_ID').then(()=>true).catch(()=>false),'Run the production build before the secret audit');
 const logs = [...await collect('.next/diagnostics'),...await collect('test-results')].filter(f=>f.endsWith('.log'));
+const removedFiles = new Set();
 for (const file of [...new Set([...source,...browserFiles,...logs])]) {
-  const content = await readFile(file,'utf8');
+  const content = await readFile(file,'utf8').catch(error=>{if(error.code==='ENOENT' && tracked.includes(file)) {removedFiles.add(file);return null;}throw error;});
+  if (content===null) continue; // git ls-files also includes tracked deletions before commit.
   for (const pattern of literals) {
     pattern.lastIndex = 0;
     if (pattern.test(content)) findings.push(`Credential-like literal in ${file}`);
@@ -60,5 +62,5 @@ for (const file of [...new Set([...source,...browserFiles,...logs])]) {
 }
 assert.deepEqual(findings,[],'Potential credential exposure; see file paths only');
 await mkdir('test-results',{recursive:true});
-await writeFile('test-results/secret-audit.json',JSON.stringify({status:'passed',sourceFiles:source.length,browserArtifacts:browserFiles.length,logs:logs.length,environmentNames:[...new Set(envNames)],serverValuesCompared:secretValues.length,findings},null,2));
-console.log(`Secret audit passed: ${source.length} source files, ${browserFiles.length} public build artifacts, ${logs.length} logs. No values printed.`);
+await writeFile('test-results/secret-audit.json',JSON.stringify({status:'passed',sourceFiles:source.length-removedFiles.size,trackedDeletions:removedFiles.size,browserArtifacts:browserFiles.length,logs:logs.length,environmentNames:[...new Set(envNames)],serverValuesCompared:secretValues.length,findings},null,2));
+console.log(`Secret audit passed: ${source.length-removedFiles.size} source files, ${browserFiles.length} public build artifacts, ${logs.length} logs. No values printed.`);
