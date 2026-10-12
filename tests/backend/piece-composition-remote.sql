@@ -7,7 +7,7 @@ declare
  product uuid:='7bf7c927-15f1-4e04-9864-3a5298870c3f';
  unit uuid:='386833d1-aba9-40bc-862f-379ef0d22b12';
  uid uuid;sid uuid;c1 uuid;c2 uuid;bindings jsonb;issues jsonb;response jsonb;
- t text;n integer;revision integer;stage text:='prerequisites';token text:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
+ t text;n integer;revision integer;expected_missing integer;stage text:='prerequisites';token text:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
  key text:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
 begin
  if not exists(select 1 from supabase_migrations.schema_migrations where version='20261012180303' and name='physical_piece_composition') then raise exception 'PIECE_CHECK: migration not registered';end if;
@@ -22,17 +22,21 @@ begin
  select s.user_id,s.id into uid,sid from auth.sessions s join auth.users u on u.id=s.user_id join zaya_private.admin_memberships m on m.user_id=u.id
  where m.is_active and m.role='admin' and not coalesce(u.is_anonymous,false) and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) and (s.not_after is null or s.not_after>now()) order by s.id limit 1;
  if sid is null then raise exception 'PIECE_CHECK: existing live admin session required';end if;
- select component_id into c1 from public.product_builder_components where product_id=product and archived_at is null order by component_id limit 1;
- select component_id into c2 from public.product_builder_components where product_id=product and archived_at is null and component_id<>c1 order by component_id limit 1;
+ -- Owner confirmed six consumables and two rentals. Only rentals need pieces.
+ select b.component_id into c1 from public.product_builder_components b join public.builder_components c on c.id=b.component_id where b.product_id=product and b.archived_at is null and c.inventory_kind='rental' order by b.component_id limit 1;
+ select b.component_id into c2 from public.product_builder_components b join public.builder_components c on c.id=b.component_id where b.product_id=product and b.archived_at is null and c.inventory_kind='rental' and b.component_id<>c1 order by b.component_id limit 1;
+ if c1 is null or c2 is null then raise exception 'PIECE_CHECK: two confirmed rental components required';end if;
+ select count(*) into expected_missing from public.product_builder_components b join public.builder_components c on c.id=b.component_id where b.product_id=product and b.archived_at is null and c.inventory_kind='rental' and not exists(select 1 from public.component_inventory_resources r join public.inventory_items i on i.id=r.inventory_item_id where r.component_id=b.component_id and r.archived_at is null and i.is_active and i.resource_kind='piece');
+ if expected_missing<>2 or (select count(*) from public.product_builder_components b join public.builder_components c on c.id=b.component_id where b.product_id=product and b.archived_at is null and c.inventory_kind='consumable')<>6 then raise exception 'PIECE_CHECK: owner confirmed composition changed';end if;
  select jsonb_agg(jsonb_build_object('component_id',component_id,'is_included',is_included,'is_required',is_required,'default_selected',default_selected,'price_override_cents',price_override_cents,'sort_order',sort_order,'can_customer_remove',can_customer_remove,'alternative_slot',alternative_slot,'incompatible_with',incompatible_with) order by component_id) into bindings from public.product_builder_components where product_id=product and archived_at is null;
  select version into revision from public.product_builder_layouts where product_id=product;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'session_id',sid,'role','authenticated')::text,true);execute 'set local role authenticated';
  if not public.current_admin_access() then raise exception 'PIECE_CHECK: existing admin denied';end if;
  issues:=public.admin_composition_check(product);
- if jsonb_array_length(issues)<>8 or exists(select 1 from jsonb_array_elements(issues) j where j->>'code'<>'MISSING_INVENTORY_RESOURCE') then raise exception 'PIECE_CHECK: missing stock not detected';end if;
+ if jsonb_array_length(issues)<>expected_missing or exists(select 1 from jsonb_array_elements(issues) j where j->>'code'<>'MISSING_INVENTORY_RESOURCE') then raise exception 'PIECE_CHECK: missing stock not detected';end if;
  response:=public.admin_product_composition(product,jsonb_build_object('bindings',bindings,'component_resources','[]'::jsonb),true);
  if response->>'status'<>'INCOMPLETE' or response->'configuration'->>'status'<>'draft' then raise exception 'PIECE_CHECK: missing stock draft';end if;
- execute 'reset role';insert into piece_remote_results values('Fresh existing admin UUID membership/live session validated; eight missing-unit issues; unchanged commercial configuration saves only as incomplete draft inside rollback');
+ execute 'reset role';insert into piece_remote_results values('Fresh existing admin UUID membership/live session validated; two rental missing-unit issues and six owner-confirmed consumables; unchanged commercial configuration saves only as incomplete draft inside rollback');
 
  stage:='publication_guards';
  perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'session_id',sid)::text,true);execute 'set local role authenticated';

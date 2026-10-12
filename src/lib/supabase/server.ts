@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
-import type { Database } from "./database.types";
+import type { Database } from "./database.client.types";
 import { adminCookieOptions } from "./admin-cookies";
 
 // Request-scoped ADMIN client. Publishable key + verified user's session: RLS applies.

@@ -12,7 +12,8 @@ const root=process.cwd(),sharedBuild=resolve(root,'.infra-temp','builder-qa');
 // Both suites use the same isolated provider origin; reuse only an identical
 // source/config build, never a build containing production credentials.
 const sharedHash=await readFile(join(sharedBuild,'source-hash'),'utf8').catch(()=>null);
-const directory=sharedHash===await sourceFingerprint(root)?sharedBuild:resolve(root,'.infra-temp','commerce-qa');
+const phase3aBuild=resolve(root,'.infra-temp','phase3a-qa'),phase3aHash=await readFile(join(phase3aBuild,'source-hash'),'utf8').catch(()=>null),currentHash=await sourceFingerprint(root);
+const directory=sharedHash===currentHash?sharedBuild:phase3aHash===currentHash?phase3aBuild:resolve(root,'.infra-temp','commerce-qa');
 assert.ok(directory.startsWith(resolve(root,'.infra-temp')));
 await mkdir(directory,{recursive:true});await mkdir('test-results',{recursive:true});
 const fixture=await startProviderFixture({port:3131});const key=randomBytes(32).toString('hex');

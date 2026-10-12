@@ -225,6 +225,9 @@ export type Database = {
       }
       booking_settings: {
         Row: {
+          admin_notification_enabled: boolean
+          admin_notification_phone_1: string | null
+          admin_notification_phone_2: string | null
           balance_due_days: number
           business_timezone: string
           cancellation_days: number
@@ -243,6 +246,9 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          admin_notification_enabled?: boolean
+          admin_notification_phone_1?: string | null
+          admin_notification_phone_2?: string | null
           balance_due_days: number
           business_timezone?: string
           cancellation_days: number
@@ -261,6 +267,9 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          admin_notification_enabled?: boolean
+          admin_notification_phone_1?: string | null
+          admin_notification_phone_2?: string | null
           balance_due_days?: number
           business_timezone?: string
           cancellation_days?: number
@@ -768,40 +777,79 @@ export type Database = {
       }
       notification_logs: {
         Row: {
+          accepted_at: string | null
           booking_id: string | null
           channel: string
           created_at: string
-          customer_id: string
+          customer_id: string | null
+          delivered_at: string | null
           destination_masked: string
+          error_code: number | null
+          error_key: string | null
+          event_type: string | null
+          failed_at: string | null
           id: string
+          idempotency_key: string | null
+          language_code: string | null
+          payload_hash: string | null
+          provider: string | null
           provider_reference: string | null
+          read_at: string | null
+          recipient_e164: string | null
           sent_at: string | null
           status: string
           template_key: string
+          updated_at: string
         }
         Insert: {
+          accepted_at?: string | null
           booking_id?: string | null
           channel: string
           created_at?: string
-          customer_id: string
+          customer_id?: string | null
+          delivered_at?: string | null
           destination_masked: string
+          error_code?: number | null
+          error_key?: string | null
+          event_type?: string | null
+          failed_at?: string | null
           id?: string
+          idempotency_key?: string | null
+          language_code?: string | null
+          payload_hash?: string | null
+          provider?: string | null
           provider_reference?: string | null
+          read_at?: string | null
+          recipient_e164?: string | null
           sent_at?: string | null
           status?: string
           template_key: string
+          updated_at?: string
         }
         Update: {
+          accepted_at?: string | null
           booking_id?: string | null
           channel?: string
           created_at?: string
-          customer_id?: string
+          customer_id?: string | null
+          delivered_at?: string | null
           destination_masked?: string
+          error_code?: number | null
+          error_key?: string | null
+          event_type?: string | null
+          failed_at?: string | null
           id?: string
+          idempotency_key?: string | null
+          language_code?: string | null
+          payload_hash?: string | null
+          provider?: string | null
           provider_reference?: string | null
+          read_at?: string | null
+          recipient_e164?: string | null
           sent_at?: string | null
           status?: string
           template_key?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1283,6 +1331,10 @@ export type Database = {
         Returns: undefined
       }
       admin_composition_check: { Args: { p_product: string }; Returns: Json }
+      admin_notification_settings: {
+        Args: { p_enabled: boolean; p_phone_1: string; p_phone_2?: string }
+        Returns: Json
+      }
       admin_product_builder: {
         Args: { p_bindings: Json; p_product: string }
         Returns: undefined
@@ -1349,6 +1401,14 @@ export type Database = {
         Returns: Json
       }
       current_admin_access: { Args: never; Returns: boolean }
+      meta_notification_command: {
+        Args: { p_action: string; p_document: Json; p_key: string }
+        Returns: Json
+      }
+      meta_whatsapp_ingest: {
+        Args: { p_events: Json; p_key: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

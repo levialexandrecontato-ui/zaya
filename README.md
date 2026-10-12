@@ -109,7 +109,17 @@ A evolução **foto interativa** está somente local. A migration nova `20261012
 
 Roteiros operacionais: `node scripts/check-builder-remote.mjs` e `node scripts/check-builder-concurrency-remote.mjs`. Exigem autorização de homologação no projeto oficial, sessão administrativa existente e, no teste de concorrência, uma unidade real disponível. Não fazem parte do CI automático; o segundo roteiro mantém um lock curto e depois reverte ambos os probes.
 
-## Organização
+## Fase 3A — Reservas e fundação Meta
+
+Reservas agora tem listagem e detalhe em `/admin/reservas/[publicCode]`, protegidos pela autorização administrativa existente. Configurações permite salvar um ou dois destinatários normalizados em E.164. A configuração não dispara mensagens nesta fase.
+
+O registry, o cliente Cloud API e o webhook GET/POST ficam em `src/lib/notifications`. As seis variáveis Meta constam de `.env.example` e são exclusivamente server-side. Nenhum endpoint genérico de envio foi criado. O armazenamento usa a capability server-side já existente `ZAYA_COMMERCE_GATEWAY_KEY`, sem uma nova service role.
+
+Execute `pnpm test:phase3a` e `pnpm check:phase3a-ui` para homologar com PostgreSQL e Auth/Data API descartáveis, sem acessar o Supabase oficial nem enviar mensagens reais. O segundo comando compila a aplicação de produção isolada e testa o handshake, HMAC, sessão administrativa e telas responsivas. `pnpm db:types` gera os tipos oficiais; `database.client.types.ts` acrescenta somente NULL aos argumentos de telefone já aceitos pela RPC SQL.
+
+A migration `20261012202932_phase3a_admin_reservations_meta.sql` foi aplicada exclusivamente no Supabase oficial `frprtjjqazxbtqdtjvkh`, com schema/grants/RLS/RPCs homologados remotamente e tipos oficiais gerados. `node scripts/check-phase3a-remote.mjs` executa probes administrativos/Meta com rollback; requer autorização remota, vínculo oficial e sessão Auth administrativa existente. O roteiro não envia mensagens nem cria reservas/estoque. Ver [relatório local original](docs/phase3a-local-report.md) e [rollout remoto](docs/phase3a-remote-report.md). Configuração manual do webhook na Meta e envio controlado permanecem gates separados; não ativar gatilhos automáticos.
+
+## Organização do código
 
 - `src/app`: Home, produto, rotas do carrinho e admin.
 - `src/components`: identidade da Home, seleção de data, carrinho, produto e editores administrativos.
