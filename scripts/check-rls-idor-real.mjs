@@ -49,7 +49,8 @@ try {
   console.log('Duas contas Auth temporárias autenticadas no projeto oficial. Sem permissão administrativa.');
   stage='common-user-server-ui';
   browser=await chromium.launch({headless:true});
-  const context=await browser.newContext(); const page=await context.newPage(); const base='http://127.0.0.1:3000';
+  const context=await browser.newContext(); const page=await context.newPage(); const base=process.env.ZAYA_QA_BASE_URL || 'http://127.0.0.1:3000';
+  assert.equal(new URL(base).hostname,'127.0.0.1','Real Auth homologation must target the local approved application');
   await page.goto(`${base}/admin/login`);
   await page.getByLabel('E-mail',{exact:true}).fill(accounts[0].email);
   await page.getByLabel('Senha',{exact:true}).fill(accounts[0].password);
@@ -68,22 +69,35 @@ try {
   await browser.close(); browser=undefined;
   stage='common-user-data-api';
   for(const account of accounts) {
+    for(const [rpc,args] of [
+      ['admin_product_demo',{p_product:randomUUID(),p_document:{}}],
+      ['admin_builder_component',{p_document:{title:'Denied',category:'mesas'},p_resources:[]}],
+      ['admin_product_builder',{p_product:randomUUID(),p_bindings:[]}],
+    ]) {stage='common-user-data-api:'+rpc;assert.equal((await account.client.rpc(rpc,args)).error?.code,'42501','Non-admin signed session denied by official RPC');}
+    stage='common-user-data-api:layout-insert';
+    assert.equal((await account.client.from('product_builder_layouts').insert({product_id:randomUUID()})).error?.code,'42501');
     for(const table of ['inventory_items','combo_items','booking_settings','booking_status_history','availability_holds','availability_blocks','payment_attempts','notification_logs','audit_logs']) {
+      stage='common-user-data-api:read-'+table;
       const read=await account.client.from(table).select('id'); assert.equal(read.error,null); assert.deepEqual(read.data,[],`Common user reads admin-only ${table}`);
     }
-    for(const [table,value] of [['booking_settings',{deposit_percentage:1}],['payments',{status:'paid'}],['refunds',{status:'completed'}],['profiles',{full_name:'not allowed'}]]) {
+    stage='common-user-data-api:settings-rls';
+    const deniedSettings=await account.client.from('booking_settings').update({deposit_percentage:1}).eq('singleton',true).select('id');
+    assert.equal(deniedSettings.error,null);assert.deepEqual(deniedSettings.data,[],'Actual singleton configuration UPDATE must affect zero rows under non-admin RLS');
+    for(const [table,value] of [['payments',{status:'paid'}],['refunds',{status:'completed'}],['profiles',{full_name:'not allowed'}]]) {
+      stage='common-user-data-api:write-'+table;
       assert.equal((await account.client.from(table).update(value).eq('id',randomUUID())).error?.code,'42501',`Common mutation must be rejected: ${table}`);
     }
+    stage='common-user-data-api:storage';
     const forbidden=await account.client.storage.from('zaya-product-images').upload(`forbidden-qa-${randomUUID()}.png`,new Uint8Array([1,2,3]),{contentType:'image/png'});
     assert.ok(forbidden.error,'Common Storage upload must be denied');
     assert.match(forbidden.error.message,/row.level security|unauthori[sz]ed|not authori[sz]ed/i,'Storage failure must be authorization denial');
   }
-  results.checks.push('Real Data API denies admin-only reads and generic financial/profile/config writes','Real Storage API rejects both common account uploads');
+  results.checks.push('Real Data API denies admin-only reads and generic financial/profile/config writes','Both actual non-admin signed sessions denied new demo/component/bindings RPCs and layout INSERT','Real Storage API rejects both common account uploads');
   stage='remote-rls-idor-rollback';
   const a=accounts[0],b=accounts[1];
   const sql=`begin;
 do $$
-declare pa uuid; pb uuid; ca uuid; ci uuid; prod uuid; hidden uuid; combo uuid; inv uuid; ba uuid; bb uuid; ia uuid; ib uuid; paya uuid; payb uuid; ra uuid; rb uuid; codea text; codeb text; t text; actor jsonb; strict_found boolean;
+declare pa uuid; pb uuid; ca uuid; ci uuid; prod uuid; hidden uuid; combo uuid; inv uuid; ba uuid; bb uuid; ia uuid; ib uuid; paya uuid; payb uuid; ra uuid; rb uuid; codea text; codeb text; t text; actor jsonb; strict_found boolean; affected integer;
 begin
   if not exists(select 1 from auth.users where id='${a.id}'::uuid and email_confirmed_at is not null and not is_anonymous) or not exists(select 1 from auth.users where id='${b.id}'::uuid and email_confirmed_at is not null and not is_anonymous) then raise exception 'Actual confirmed Auth accounts missing'; end if;
   if not exists(select 1 from auth.sessions where id='${a.claims.session_id}'::uuid and user_id='${a.id}'::uuid) or not exists(select 1 from auth.sessions where id='${b.claims.session_id}'::uuid and user_id='${b.id}'::uuid) then raise exception 'Actual Auth sessions missing'; end if;
@@ -107,8 +121,8 @@ begin
   insert into public.payment_attempts(payment_id,provider,idempotency_key) values(paya,'qa',pa::text),(payb,'qa',pb::text);
   insert into public.refunds(payment_id,booking_id,amount_cents,reason) values(paya,ba,100,'QA') returning id into ra;
   insert into public.refunds(payment_id,booking_id,amount_cents,reason) values(payb,bb,100,'QA') returning id into rb;
-  insert into public.availability_holds(customer_id,inventory_item_id,booking_id,event_date,expires_at) values(pa,inv,ba,'2030-06-30',now()+interval '1 hour');
-  insert into public.availability_blocks(inventory_item_id,start_date,end_date,reason) values(inv,'2030-07-01','2030-07-02','QA');
+  insert into public.availability_holds(customer_id,inventory_item_id,booking_id,event_date,start_at,end_at,expires_at) values(pa,inv,ba,'2030-06-30','2030-06-30T09:00:00-03:00','2030-07-01T09:00:00-03:00',now()+interval '10 minutes');
+  insert into public.availability_blocks(inventory_item_id,start_date,end_date,reason) values(inv,'2030-07-03','2030-07-04','QA');
   insert into public.notification_logs(customer_id,booking_id,channel,template_key,destination_masked) values(pa,ba,'email','qa','***'),(pb,bb,'email','qa','***');
   foreach actor in array array['${JSON.stringify(a.claims)}'::jsonb,'${JSON.stringify(b.claims)}'::jsonb] loop
     perform set_config('request.jwt.claims',actor::text,true);
@@ -135,8 +149,21 @@ begin
       if strict_found then raise exception 'Admin-only table disclosed: %',t; end if;
     end loop;
     foreach t in array array['profiles','customer_addresses','categories','products','product_images','inventory_items','combos','combo_items','booking_settings','bookings','booking_items','booking_status_history','availability_holds','availability_blocks','payments','payment_attempts','refunds','notification_logs','audit_logs'] loop
-      begin execute format('insert into public.%I default values',t); raise exception 'Insert accepted: %',t; exception when insufficient_privilege then null; end;
-      begin execute format('update public.%I set id=id',t); raise exception 'Update accepted: %',t; exception when insufficient_privilege then null; end;
+      begin
+       case t
+        when 'categories' then insert into public.categories(name,slug) values('Denied','denied-'||gen_random_uuid());
+        when 'products' then insert into public.products(category_id,name,slug,price_cents) values(ca,'Denied','denied-'||gen_random_uuid(),100);
+        when 'product_images' then insert into public.product_images(product_id,storage_path,alt_text) values(prod,'products/'||prod||'/'||gen_random_uuid()||'.webp','Denied');
+        when 'inventory_items' then insert into public.inventory_items(name,internal_code) values('Denied','denied-'||gen_random_uuid());
+        when 'combos' then insert into public.combos(name,slug,price_cents) values('Denied','denied-'||gen_random_uuid(),100);
+        when 'combo_items' then insert into public.combo_items(combo_id,inventory_item_id) values(combo,inv);
+        when 'booking_settings' then insert into public.booking_settings(deposit_percentage,balance_due_days,cancellation_days,nonpayment_refund_percentage_of_deposit,nonpayment_retention_percentage_of_deposit,customer_self_cancellation_enabled) values(50,3,7,50,50,false);
+        when 'availability_blocks' then insert into public.availability_blocks(inventory_item_id,start_date,end_date,reason) values(inv,current_date+90,current_date+91,'Denied');
+        else execute format('insert into public.%I default values',t);
+       end case;
+       raise exception 'Insert accepted: %',t;
+      exception when insufficient_privilege then null; end;
+      begin execute format('update public.%I set id=id',t);get diagnostics affected=row_count;if affected<>0 then raise exception 'Update accepted: %',t;end if; exception when insufficient_privilege then null; end;
       begin execute format('delete from public.%I',t); raise exception 'Delete accepted: %',t; exception when insufficient_privilege then null; end;
       begin execute format('truncate public.%I',t); raise exception 'Truncate accepted: %',t; exception when insufficient_privilege then null; end;
     end loop;
@@ -151,10 +178,12 @@ select 'passed' as real_auth_idor_rollback;`;
   await writeFile('.infra-temp/real-auth-idor-probes.sql',sql);
   const probe=JSON.parse(supabaseCli(['db','query','--linked','--project-ref',officialProject.ref,'--file','.infra-temp/real-auth-idor-probes.sql','--output','json']));
   assert.equal(probe.rows?.[0]?.real_auth_idor_rollback,'passed');
-  results.checks.push('Real PostgreSQL RLS with actual A/B Auth UUIDs and actual live session IDs','Positive own-data reads and negative foreign-ID reads: profiles, addresses, bookings, items, payments, refunds in both directions','Active catalog allowed; inactive category/product/image denied','Nine admin-only tables denied despite populated rollback fixtures','INSERT/UPDATE/DELETE/TRUNCATE denied on all 19 public tables for both accounts','Private membership reads and self-promotion denied','All business, snapshot, audit and catalog test fixtures rolled back; no business data persisted');
+  results.checks.push('Real PostgreSQL RLS with actual A/B Auth UUIDs and actual live session IDs','Positive own-data reads and negative foreign-ID reads: profiles, addresses, bookings, items, payments, refunds in both directions','Active catalog allowed; inactive category/product/image denied','Nine admin-only tables denied despite populated rollback fixtures','INSERT/DELETE/TRUNCATE denied; UPDATE denied by grants or zero affected rows under RLS on all 19 base tables for both accounts','Private membership reads and self-promotion denied','All business, snapshot, audit and catalog test fixtures rolled back; no business data persisted');
   results.status='passed'; console.log('RLS/IDOR remoto A/B aprovado. Todas as alterações comerciais revertidas por rollback.');
-} catch {
+} catch(error) {
   results.status='failed'; results.failedStage=stage; process.exitCode=1;
+  results.failureCode=error.databaseCode || (typeof error.actual?.code==='string'?error.actual.code:typeof error.actual==='string'?error.actual:typeof error.actual==='number'?error.actual:error.code||error.name);
+  results.failureIdentifiers=error.databaseIdentifiers;
   console.error(`Homologação RLS/IDOR interrompida na etapa ${stage}. Nenhum erro bruto, senha ou token exibido.`);
 } finally {
   if(browser) await browser.close();

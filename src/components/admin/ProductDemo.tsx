@@ -6,15 +6,17 @@ import type {CommerceAdminData} from "@/lib/admin/commerce-data";
 import {catalogImage} from "@/lib/catalog/images";
 import {defaultScene,generateDemo,placementWarnings,slots,type DemoConfiguration,type OfficialLayer,type CompanionVariant} from "@/lib/builder/demo";
 import type {BuilderOption} from "@/lib/builder/types";
+import type {StockSaveResult} from "@/lib/builder/stock";
 import {AdminDemoScene} from "./AdminDemoScene";
 import styles from "@/app/admin/admin.module.css";
 import demoStyles from "./demo.module.css";
-export type ProductDemoHandle={save:(id:string)=>Promise<void>};
+export type ProductDemoHandle={save:(id:string)=>Promise<void>;stockSaved:(result:StockSaveResult)=>void};
 export function ProductDemo({data,productId,disabled,onBusy,ensureBindings,children,ref}:{data:CommerceAdminData;productId?:string;disabled:boolean;onBusy:(v:boolean)=>void;ensureBindings:(id:string)=>Promise<void>;children?:ReactNode;ref:Ref<ProductDemoHandle>}){
  const original=data.demos.find(d=>d.product_id===productId);
  const [config,setConfig]=useState<DemoConfiguration>(()=>original?{...original,status:original.status as DemoConfiguration["status"],layout:original.layout as unknown as OfficialLayer[]}:{product_id:productId||"",scene_path:null,width_cm:300,height_cm:240,version:0,status:"draft",layout:[]});
  const [saved,setSaved]=useState(config),[options,setOptions]=useState<BuilderOption[]>([]),[cover,setCover]=useState<string|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[selected,setSelected]=useState<string|null>(null),[showReference,setShowReference]=useState(true),[referenceOpacity,setReferenceOpacity]=useState(40),[compare,setCompare]=useState(false),[variantMode,setVariantMode]=useState(false),[confirm,setConfirm]=useState<"generate"|"restore"|"close"|null>(null),[sceneFile,setSceneFile]=useState<File|null>(null),[scenePreview,setScenePreview]=useState(""),[custom,setCustom]=useState(!!original?.scene_path);
  const [past,setPast]=useState<OfficialLayer[][]>([]),[future,setFuture]=useState<OfficialLayer[][]>([]);const dirty=useRef(false),urls=useRef<string[]>([]);
+ const stockRevision=useRef<number|null>(null);
  useEffect(()=>{const owned=urls.current;return()=>owned.forEach(URL.revokeObjectURL);},[]);
  function patch(next:DemoConfiguration){dirty.current=true;setConfig(next);}
  function change(layout:OfficialLayer[]){setPast(old=>[...old,config.layout].slice(-40));setFuture([]);patch({...config,layout});}
@@ -23,16 +25,16 @@ export function ProductDemo({data,productId,disabled,onBusy,ensureBindings,child
   if(!dirty.current&&!sceneFile)return;let path=config.scene_path;
   if(sceneFile&&custom){const body=new FormData();body.set("id",id);body.set("file",sceneFile);const response=await fetch("/admin/api/builder-scene",{method:"POST",body}),result=await response.json();if(!response.ok)throw new Error(result.message);path=result.path;setSceneFile(null);setScenePreview("");setConfig(c=>({...c,scene_path:path}));}
   if(custom&&!path)throw new Error("Envie o cenário personalizado ou escolha Padrão Zaya.");
-  const response=await fetch("/admin/api/builder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"demo",product_id:id,revision:config.version,document:{scene_path:custom?path:null,width_cm:config.width_cm,height_cm:config.height_cm,status:config.status,layout:config.layout}})}),result=await response.json();if(!response.ok)throw new Error(result.message);if(result.status==="CONFLICT")throw new Error("Outra edição atualizou esta demonstração. Feche e reabra a decoração para carregar a versão salva.");setConfig(result.configuration);setSaved(result.configuration);dirty.current=false;setPast([]);setFuture([]);
+  const response=await fetch("/admin/api/builder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"demo",product_id:id,revision:stockRevision.current??config.version,document:{scene_path:custom?path:null,width_cm:config.width_cm,height_cm:config.height_cm,status:config.status,layout:config.layout}})}),result=await response.json();if(!response.ok)throw new Error(result.message);if(result.status==="CONFLICT")throw new Error("Outra edição atualizou esta demonstração. Feche e reabra a decoração para carregar a versão salva.");setConfig(result.configuration);setSaved(result.configuration);stockRevision.current=null;dirty.current=false;setPast([]);setFuture([]);
  }
- useImperativeHandle(ref,()=>({save:persist}));
+ useImperativeHandle(ref,()=>({save:persist,stockSaved:result=>{const next=result.configuration;if(!next?.product_id)return;if(dirty.current){if(result.previous_revision!==config.version)throw new Error("Outra edição atualizou a demonstração. Reabra antes de salvar as posições.");stockRevision.current=next.version;setConfig(c=>({...c,version:next.version,status:next.status}));}else{stockRevision.current=null;setConfig(next);setSaved(next);}}}));
  function operation(v:boolean){setBusy(v);onBusy(v);}
  async function launch(){if(!productId){setError("Salve a decoração e vincule seus componentes antes de montar a demonstração.");return;}operation(true);setError("");try{
   await ensureBindings(productId);const response=await fetch(`/admin/api/builder?product_id=${productId}`,{cache:"no-store"}),result=await response.json();if(!response.ok)throw new Error(result.message);if(!result.options?.length)throw new Error("Vincule componentes antes de montar a demonstração.");if(result.options.some((c:BuilderOption)=>!c.image))throw new Error("Envie as imagens dos componentes vinculados antes de montar a demonstração.");setOptions(result.options);setCover(result.cover);setSelected(result.options[0]?.id||null);setVariantMode(false);
   // Unsaved scene/geometry edits are retained. Server version is checked on save.
   let next=config;if(!dirty.current&&result.configuration){next=result.configuration;setSaved(next);}
   if(!next.layout.length){next={...next,layout:generateDemo(result.options,next)};dirty.current=true;}else{const ids=new Set(result.options.map((c:BuilderOption)=>c.id));const additions=generateDemo(result.options,next).filter(p=>!next.layout.some(o=>o.component_id===p.component_id));const before=next.layout;next={...next,layout:[...next.layout.filter(p=>ids.has(p.component_id)).map(p=>{const c=result.options.find((c:BuilderOption)=>c.id===p.component_id);return c&&(c.binding.is_required||!c.binding.can_customer_remove||!c.can_remove)?{...p,visible:true}:p;}),...additions]};if(JSON.stringify(next.layout)!==JSON.stringify(before))dirty.current=true;}
-  setConfig(next);setOpen(true);setPast([]);setFuture([]);
+  stockRevision.current=null;setConfig(next);setOpen(true);setPast([]);setFuture([]);
  }catch(e){setError(e instanceof Error?e.message:"Não foi possível abrir a demonstração.");}finally{operation(false);}}
  async function saveDemo(){if(!productId)return;operation(true);setError("");try{const next={...config,status:"configured" as const};dirty.current=true;setConfig(next);
   // Persist closure explicitly sees the configured state through a separate request.

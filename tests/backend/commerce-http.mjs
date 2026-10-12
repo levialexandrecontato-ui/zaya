@@ -33,6 +33,8 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
           commerce_cart:['select public.commerce_cart($1,$2,$3::jsonb,$4::date,$5) as value',[body.p_gateway_key,body.p_cart_token,JSON.stringify(body.p_items),body.p_event_date||null,body.p_action]],
           builder_selection:['select public.builder_selection($1,$2,$3,$4,$5::jsonb) as value',[body.p_key,body.p_token,body.p_product,body.p_action,JSON.stringify(body.p_document||{})]],
           admin_product_demo:['select public.admin_product_demo($1,$2::jsonb,$3) as value',[body.p_product,JSON.stringify(body.p_document),body.p_revision||0]],
+          admin_composition_check:['select public.admin_composition_check($1) as value',[body.p_product]],
+          admin_product_composition:['select public.admin_product_composition($1,$2::jsonb,$3) as value',[body.p_product,JSON.stringify(body.p_document),body.p_draft||false]],
           builder_draft:['select public.builder_draft($1,$2,$3,$4,$5::jsonb) as value',[body.p_key,body.p_token,body.p_product,body.p_action,JSON.stringify(body.p_document||{})]],
           builder_ready:['select public.builder_ready($1) as value',[body.p_product]],
           admin_builder_component:['select public.admin_builder_component($1::jsonb,$2::uuid[],$3::uuid) as value',[JSON.stringify(body.p_document),body.p_resources,body.p_id||null]],
@@ -75,6 +77,6 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
       }
       if(single && rows.length!==1) send(406,{code:'PGRST116',message:'Expected one row',details:`The result contains ${rows.length} rows`});else send(request.method==='POST'?201:200,single?rows[0]:rows);
       return true;
-    } catch(error) {diagnostics.push({path:url.pathname,code:error.code||'fixture_error'});send(error.code==='42501'?403:400,{code:error.code||'fixture_error',message:'Fixture SQL rejected'});return true;}
+    } catch(error) {diagnostics.push({path:url.pathname,code:error.code||'fixture_error'});const safe=['DUPLICATE_INVENTORY_RESOURCE','MISSING_INVENTORY_RESOURCE','INVALID_INVENTORY_RESOURCE','INCLUDED_NOT_SELECTED','INCLUDED_ADDITIONAL_PRICE','NON_STOCK_RESOURCE','VISUAL_PRICE_NOT_ZERO'];send(error.code==='42501'?403:400,{code:error.code||'fixture_error',message:safe.includes(error.message)?error.message:'Fixture SQL rejected'});return true;}
   };
 }

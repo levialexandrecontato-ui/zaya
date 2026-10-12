@@ -15,9 +15,15 @@ export function supabaseCli(args) {
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 60000, maxBuffer: 8 * 1024 * 1024,
     });
-  } catch {
+  } catch (cause) {
     // CLI responses can include sensitive information: never relay raw output.
-    throw new Error('CLI Supabase recusou a operação. Confira autenticação/permissões diretamente no terminal. Nenhuma credencial será exibida.');
+    const error = new Error('CLI Supabase recusou a operação. Confira autenticação/permissões diretamente no terminal. Nenhuma credencial será exibida.');
+    // Expose only a PostgreSQL SQLSTATE and identifier names, never raw CLI
+    // output, SQL values, cookies, sessions, passwords or credentials.
+    const diagnostic = String(cause.stderr || '');
+    error.databaseCode = diagnostic.match(/ERROR:\s+([A-Z0-9]{5}):/)?.[1];
+    error.databaseIdentifiers = [...diagnostic.matchAll(/(?:column|relation|constraint) \\"([a-z_][a-z_0-9]*)\\"/g)].map(match=>match[1]);
+    throw error;
   }
 }
 

@@ -4,6 +4,7 @@ import {readRecoveryBody,recoveryResponse} from "@/lib/admin/recovery-http";
 import {uuidPattern} from "@/lib/commerce/validation";
 import type {Json} from "@/lib/supabase/database.types";
 import {catalogImage} from "@/lib/catalog/images";
+import {stockError} from "@/lib/builder/stock";
 export async function GET(request:NextRequest){
  const access=await getAdminAccess();if(access.status!=="allowed")return recoveryResponse({message:"Acesso administrativo necessário."},access.status==="forbidden"?403:401);
  const id=request.nextUrl.searchParams.get("product_id");if(!id||!uuidPattern.test(id))return recoveryResponse({message:"Decoração inválida."},400);
@@ -16,7 +17,10 @@ export async function POST(request:NextRequest){const access=await getAdminAcces
  try{if(body.action==="component"){
   if(!Array.isArray(body.resources)||body.resources.length>100||body.resources.some(r=>typeof r!=="string"||!uuidPattern.test(r))||!body.document||typeof body.document!=="object"||Array.isArray(body.document))return recoveryResponse({message:"Confira os dados e o estoque."},400);
   const {data,error}=await access.supabase.rpc("admin_builder_component",{p_document:body.document as Json,p_resources:body.resources,p_id:typeof body.id==="string"?body.id:undefined});
-  return error?recoveryResponse({message:"Não foi possível salvar. Confira imagem, estoque, dimensões, escala e camada."},400):recoveryResponse({id:data});
+  return error?recoveryResponse({message:stockError(error.message)},400):recoveryResponse({id:data});
+ }
+ if(body.action==="composition"&&typeof body.product_id==="string"&&uuidPattern.test(body.product_id)&&body.document&&typeof body.document==="object"&&!Array.isArray(body.document)&&typeof body.draft==="boolean"){
+  const {data,error}=await access.supabase.rpc("admin_product_composition",{p_product:body.product_id,p_document:body.document as Json,p_draft:body.draft});return error?recoveryResponse({message:stockError(error.message)},400):recoveryResponse(data as object);
  }
  if(body.action==="bindings"&&typeof body.product_id==="string"&&uuidPattern.test(body.product_id)&&Array.isArray(body.bindings)&&body.bindings.length<=30){const {error}=await access.supabase.rpc("admin_product_builder",{p_product:body.product_id,p_bindings:body.bindings as Json});return error?recoveryResponse({message:"Confira os componentes vinculados."},400):recoveryResponse({status:"saved"});}
  if(body.action==="demo"&&typeof body.product_id==="string"&&uuidPattern.test(body.product_id)&&Number.isInteger(body.revision)&&Number(body.revision)>=0&&body.document&&typeof body.document==="object"&&!Array.isArray(body.document)){
