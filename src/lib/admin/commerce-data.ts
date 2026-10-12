@@ -4,7 +4,7 @@ export async function getCommerceAdminData(section: string) {
   const db = await requireAdmin();
   const catalog = section==="catalogo",agenda = section==="calendario";
   const empty = { data: [],error: null };
-  const [categories,products,images,inventory,components,blocks,bookings,settings,audit,holds,bookingItems,addons,visualComponents,builderBindings] = await Promise.all([
+  const [categories,products,images,inventory,components,blocks,bookings,settings,audit,holds,bookingItems,addons,visualComponents,builderBindings,demos] = await Promise.all([
     catalog ? db.from("categories").select("*").order("sort_order").limit(1000) : empty,
     catalog || agenda ? db.from("products").select("*").is("deleted_at",null).order("sort_order").limit(1000) : empty,
     catalog ? db.from("product_images").select("*").is("archived_at",null).order("sort_order").limit(1000) : empty,
@@ -19,8 +19,9 @@ export async function getCommerceAdminData(section: string) {
     catalog ? db.from("product_addons").select("*").is("archived_at",null).order("sort_order").limit(5000) : empty,
     catalog ? db.from("builder_components").select("*").is("archived_at",null).order("sort_order").limit(1000) : empty,
     catalog ? db.from("product_builder_components").select("*").is("archived_at",null).order("sort_order").limit(5000) : empty,
+    catalog ? db.from("product_builder_layouts").select("*").limit(1000) : empty,
   ]);
-  if ([categories,products,images,inventory,components,blocks,bookings,settings,audit,holds,bookingItems,addons,visualComponents,builderBindings].some(q => q.error)) return null;
-  return { categories: categories.data!,products: products.data!,images: images.data!,inventory: inventory.data!,components: components.data!,blocks: blocks.data!,bookings: bookings.data!,settings: settings.data!,audit: audit.data!,holds: holds.data!,bookingItems: bookingItems.data!,addons: addons.data!,visualComponents:visualComponents.data!,builderBindings:builderBindings.data! };
+  if ([categories,products,images,inventory,components,blocks,bookings,settings,audit,holds,bookingItems,addons,visualComponents,builderBindings,demos].some(q => q.error)) return null;
+  return { categories: categories.data!,products: products.data!,images: images.data!,inventory: inventory.data!,components: components.data!,blocks: blocks.data!,bookings: bookings.data!,settings: settings.data!,audit: audit.data!,holds: holds.data!,bookingItems: bookingItems.data!,addons: addons.data!,visualComponents:visualComponents.data!,builderBindings:builderBindings.data!,demos:demos.data! };
 }
 export type CommerceAdminData = NonNullable<Awaited<ReturnType<typeof getCommerceAdminData>>>;

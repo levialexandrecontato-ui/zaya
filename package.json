@@ -30,7 +30,9 @@
     "check:commerce-ui": "node scripts/check-commerce-ui.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "check:admin": "node scripts/check-admin.mjs"
+    "check:admin": "node scripts/check-admin.mjs",
+    "test:interactive-demo": "node scripts/test-interactive-demo.mjs && node scripts/test-interactive-demo-compatibility.mjs",
+    "check:interactive-demo-ui": "node scripts/check-interactive-demo-ui.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 
 // Disposable PostgreSQL WASM database. Only Auth/Storage platform schemas are
 // fixtures; all Zaya SQL, RLS, roles, constraints and triggers run unmodified.
-export async function createTestDatabase() {
+export async function createTestDatabase({through}={}) {
   const db = new PGlite({ extensions: { btree_gist } });
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
@@ -29,7 +29,7 @@ export async function createTestDatabase() {
     alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
     alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;
   `);
-  for (const file of (await readdir('supabase/migrations')).filter(f => f.endsWith('.sql')).sort()) {
+  for (const file of (await readdir('supabase/migrations')).filter(f => f.endsWith('.sql')&&(!through||f<=through)).sort()) {
     await db.exec(await readFile(`supabase/migrations/${file}`, 'utf8'));
   }
   return db;

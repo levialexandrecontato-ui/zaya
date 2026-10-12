@@ -3,7 +3,7 @@ import { asRole } from './database.mjs';
 
 // Local HTTP protocol fixture. SQL identifiers come only from this fixed allowlist
 // and database metadata. All values are bound; production RLS executes unchanged.
-const tables=new Set(['categories','products','product_images','product_addons','inventory_items','combos','combo_items','availability_blocks','availability_holds','bookings','booking_items','booking_settings','audit_logs','builder_components','component_inventory_resources','product_builder_components']);
+const tables=new Set(['categories','products','product_images','product_addons','inventory_items','combos','combo_items','availability_blocks','availability_holds','bookings','booking_items','booking_settings','audit_logs','builder_components','component_inventory_resources','product_builder_components','product_builder_layouts']);
 export function commerceHttp(db,serialize,diagnostics=[]) {
   const uploads=new Map();
   return async function handle(request,response,url,claims) {
@@ -31,6 +31,8 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
           current_admin_access:['select public.current_admin_access() as value',[]],
           catalog_components:['select public.catalog_components($1::uuid) as value',[body.p_product]],
           commerce_cart:['select public.commerce_cart($1,$2,$3::jsonb,$4::date,$5) as value',[body.p_gateway_key,body.p_cart_token,JSON.stringify(body.p_items),body.p_event_date||null,body.p_action]],
+          builder_selection:['select public.builder_selection($1,$2,$3,$4,$5::jsonb) as value',[body.p_key,body.p_token,body.p_product,body.p_action,JSON.stringify(body.p_document||{})]],
+          admin_product_demo:['select public.admin_product_demo($1,$2::jsonb,$3) as value',[body.p_product,JSON.stringify(body.p_document),body.p_revision||0]],
           builder_draft:['select public.builder_draft($1,$2,$3,$4,$5::jsonb) as value',[body.p_key,body.p_token,body.p_product,body.p_action,JSON.stringify(body.p_document||{})]],
           builder_ready:['select public.builder_ready($1) as value',[body.p_product]],
           admin_builder_component:['select public.admin_builder_component($1::jsonb,$2::uuid[],$3::uuid) as value',[JSON.stringify(body.p_document),body.p_resources,body.p_id||null]],

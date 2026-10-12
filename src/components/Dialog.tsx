@@ -26,10 +26,10 @@ export function Dialog({ open, onClose, title, children, className = "" }: {
   }, [open]);
   useEffect(() => () => { releaseScroll.current?.(); }, []);
   return (
-    <dialog ref={ref} className={`zaya-dialog ${className}`} aria-label={title} onCancel={event => { event.preventDefault(); onClose(); }} onClose={() => { releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
+    <dialog ref={ref} className={`zaya-dialog ${className}`} aria-label={title} onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onClose={event => { event.stopPropagation(); releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="dialog-content">
-        <button className="icon-button dialog-close" aria-label="Fechar" onClick={onClose}><X /></button>
+        <button type="button" className="icon-button dialog-close" aria-label="Fechar" onClick={onClose}><X /></button>
         <h2 className="dialog-title">{title}</h2>
         {children}
       </div>
