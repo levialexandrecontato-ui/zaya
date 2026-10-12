@@ -8,7 +8,7 @@ import { usePartyDate } from "./PartyDateProvider";
 import { useStoredCart } from "@/lib/browser-storage";
 import { itemMessages, money, type CartItem, type CartQuote } from "@/lib/commerce/types";
 interface CartContextValue {
-  items: CartItem[]; openCart: () => void; addItem: (id: string) => void;
+  items: CartItem[]; openCart: () => void; addItem: (id: string) => void; addComposition: (id:string,draft:string)=>void;
   check: (items: CartItem[], action?: "inspect" | "validate" | "acknowledge" | "hold" | "release") => Promise<CartQuote>;
 }
 const CartContext = createContext<CartContextValue | null>(null);
@@ -35,14 +35,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   },[items,open,check,signature]);
   useEffect(() => {if (!quote?.expires_at || quote.status!=="HELD") return;const timeout = setTimeout(() => setValidated(q => q && ({ ...q,quote: { ...q.quote,status: "HOLD_EXPIRED" } })),Math.max(0,Date.parse(quote.expires_at)-Date.now()));return () => clearTimeout(timeout);},[quote]);
   function addItem(id: string) { setItems(previous => previous.some(i => i.product_id===id) ? previous : [...previous,{ product_id: id,quantity: 1 }].slice(0,20)); setOpen(true); }
+  function addComposition(id:string,draft:string){setItems(previous=>[...previous.filter(i=>i.product_id!==id),{product_id:id,quantity:1,builder_draft_id:draft}].slice(0,20));setOpen(true);}
   function change(id: string,quantity: number) { setItems(previous => previous.flatMap(i => i.product_id!==id ? [i] : quantity>0 ? [{ ...i,quantity: Math.min(99,quantity) }] : [])); }
   const quoted = new Map(quote?.items.map(i => [i.product_id,i]) || []);
-  return <CartContext.Provider value={{ items,openCart: () => setOpen(true),addItem,check }}>{children}
+  return <CartContext.Provider value={{ items,openCart: () => setOpen(true),addItem,addComposition,check }}>{children}
     <Dialog open={open} onClose={() => setOpen(false)} title="Sua festa, no carrinho" className="cart-drawer">
       {!items.length ? <div className="cart-empty"><ShoppingBag size={36} /><p>Escolha uma decoração para começar a sua festa.</p><Link className="button-primary" href="/#decoracoes" onClick={() => setOpen(false)}>Explorar decorações</Link></div> : <>
         <DateSelector /><p className="field-note">A mesma data vale para todos os itens. O carrinho ainda não reserva os recursos.</p>
         <ul className="cart-list">{items.map(item => { const value = quoted.get(item.product_id); return <li key={item.product_id}><div><Link href={value?.slug ? `/decoracoes/${value.slug}` : "/#decoracoes"} onClick={() => setOpen(false)}>{value?.name || "Decoração no carrinho"}</Link>
           {value?.price_cents != null && <strong>{money(value.price_cents * item.quantity)}</strong>}
+          {item.builder_draft_id && <small>Composição personalizada <Link href={value?.slug?`/decoracoes/${value.slug}/montar`:"/#decoracoes"} onClick={()=>setOpen(false)}>Editar composição</Link></small>}
           {value && <p className={value.status === "AVAILABLE" ? "field-note" : "commerce-message"}>{itemMessages[value.status]}</p>}
         </div><div className="quantity-controls"><button className="icon-button" aria-label="Diminuir quantidade" onClick={() => change(item.product_id,item.quantity-1)}><Minus size={16}/></button><output aria-label="Quantidade">{item.quantity}</output><button className="icon-button" aria-label="Aumentar quantidade" onClick={() => change(item.product_id,item.quantity+1)}><Plus size={16}/></button><button className="icon-button" aria-label="Remover decoração" onClick={() => change(item.product_id,0)}><Trash2 size={17}/></button></div></li>; })}</ul>
         {error && <p role="alert" className="commerce-message">{error}</p>}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CommerceAdminData } from "@/lib/admin/commerce-data";
 import { ProductPhotos, type ProductPhotosHandle } from "./ProductPhotos";
 import { ProductAddons, parseCatalogPrice, type ProductAddonsHandle } from "./ProductAddons";
+import { ProductBuilderBindings, type ProductBuilderHandle } from "./ProductBuilderBindings";
 import { catalogRequest } from "./catalog-request";
 import styles from "@/app/admin/admin.module.css";
 
@@ -13,6 +14,7 @@ export function ProductEditor({ data,initialId,onBusy,onSaved,onClose }: {
   const initial=data.products.find(p=>p.id===initialId);
   const [productId,setProductId]=useState(initialId),[saving,setSaving]=useState(false),[photoBusy,setPhotoBusy]=useState(false),[error,setError]=useState("");
   const photos=useRef<ProductPhotosHandle>(null),addons=useRef<ProductAddonsHandle>(null);
+  const builder=useRef<ProductBuilderHandle>(null);
   const selected=data.components.filter(c=>c.combo_id===initial?.combo_id).map(c=>c.inventory_item_id);
   const busy=saving || photoBusy;
   function photoOperation(value:boolean) {setPhotoBusy(value);onBusy(value || saving);}
@@ -27,6 +29,7 @@ export function ProductEditor({ data,initialId,onBusy,onSaved,onClose }: {
       setProductId(result.id);
       await photos.current?.uploadPending(result.id);
       await addons.current?.save(result.id);
+      await builder.current?.save(result.id);
       onSaved();
     } catch(failure) {setError(failure instanceof Error ? failure.message : "Não foi possível salvar. Tente novamente.");}
     finally {setSaving(false);onBusy(false);}
@@ -46,6 +49,7 @@ export function ProductEditor({ data,initialId,onBusy,onSaved,onClose }: {
       {!data.inventory.some(i=>i.is_active) && <p>Cadastre os recursos em <Link href="/admin/estoque">Estoque</Link> primeiro.</p>}
     </fieldset></details>
     <ProductAddons ref={addons} data={data} productId={productId} disabled={busy}/>
+    <ProductBuilderBindings ref={builder} data={data} productId={productId} disabled={busy}/>
     <details className={styles.editorGroup}><summary>Exibição</summary><fieldset disabled={busy} className={styles.editorSection}>
       <label className={styles.checkbox}><input name="is_active" type="checkbox" defaultChecked={initial?.is_active!==false}/>Ativo no catálogo</label>
       <label className={styles.checkbox}><input name="is_featured" type="checkbox" defaultChecked={initial?.is_featured===true}/>Em destaque</label>

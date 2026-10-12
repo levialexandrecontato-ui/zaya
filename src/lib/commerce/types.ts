@@ -1,12 +1,15 @@
-export interface CartItem { product_id: string; quantity: number }
-export type ItemStatus = "AVAILABLE" | "UNAVAILABLE" | "PRICE_CHANGED" | "PRODUCT_INACTIVE" | "INVALID_DATE" | "INSUFFICIENT_AVAILABILITY" | "PERIOD_NOT_CONFIGURED";
-export interface ValidatedItem extends CartItem { name: string; slug: string | null; price_cents: number | null; status: ItemStatus; image_path: string | null }
+export interface CartItem { product_id: string; quantity: number; builder_draft_id?: string }
+export type ItemStatus = "AVAILABLE" | "UNAVAILABLE" | "PRICE_CHANGED" | "PRODUCT_INACTIVE" | "INVALID_DATE" | "INSUFFICIENT_AVAILABILITY" | "PERIOD_NOT_CONFIGURED" | "COMPONENT_UNAVAILABLE" | "COMPONENT_INACTIVE" | "HOLD_CONFLICT";
+export interface ValidatedItem extends CartItem { name: string; slug: string | null; price_cents: number | null; status: ItemStatus; image_path: string | null; component_prices?:Record<string,number>|null }
 export interface CartQuote {
   status: "AVAILABLE" | "NEEDS_REVIEW" | "EMPTY" | "HELD" | "HOLD_EXPIRED" | "SESSION_EXPIRED";
   items: ValidatedItem[]; total_cents?: number; deposit_percentage?: number; deposit_cents?: number; balance_cents?: number;
   start_at?: string | null; end_at?: string | null; expires_at?: string | null;
 }
 export const itemMessages: Record<ItemStatus,string> = {
+  COMPONENT_UNAVAILABLE: "Um item ficou indisponível para esta data. Remova um opcional ou escolha outra data.",
+  COMPONENT_INACTIVE: "Um item não está mais disponível no montador. Revise sua composição.",
+  HOLD_CONFLICT: "Outra pessoa acabou de selecionar um dos itens. Confira a disponibilidade novamente.",
   AVAILABLE: "Disponível para a sua festa.", UNAVAILABLE: "Esta decoração não está mais disponível para a data escolhida.",
   PRICE_CHANGED: "O preço foi atualizado. Confira os novos valores antes de continuar.", PRODUCT_INACTIVE: "Esta decoração não está mais disponível para locação.",
   INVALID_DATE: "Escolha uma data futura válida para a festa.", INSUFFICIENT_AVAILABILITY: "Não há recursos suficientes para esta combinação ou quantidade.",

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {prepareBuilderImage,maxBuilderBytes} from '../src/lib/builder/uploads.ts';
+const results=[];
+const pixels=Buffer.from([255,0,0,0,0,180,0,128,0,0,255,255,255,255,255,0]);
+const png=await sharp(pixels,{raw:{width:2,height:2,channels:4}}).png().toBuffer();
+const webp=await prepareBuilderImage(new File([png],'transparent.png',{type:'image/png'}));assert.ok(webp);assert.equal((await sharp(webp).metadata()).hasAlpha,true);
+const decoded=await sharp(webp).ensureAlpha().raw().toBuffer();assert.equal(decoded[3],0);assert.ok(Math.abs(decoded[7]-128)<=2);assert.equal(decoded[11],255);assert.equal(decoded[15],0);
+results.push({name:'Transparent PNG becomes WebP with zero/partial/opaque alpha preserved',status:'passed'});
+const opaque=await sharp({create:{width:4,height:4,channels:4,background:{r:255,g:255,b:255,alpha:1}}}).png().toBuffer();assert.ok(await prepareBuilderImage(new File([opaque],'opaque.png',{type:'image/png'})));
+const avif=await sharp(pixels,{raw:{width:2,height:2,channels:4}}).avif({lossless:true}).toBuffer();const convertedAvif=await prepareBuilderImage(new File([avif],'transparent.avif',{type:'image/avif'}));assert.ok(convertedAvif);assert.equal((await sharp(convertedAvif).ensureAlpha().raw().toBuffer())[3],0);
+results.push({name:'Opaque RGBA PNG and transparent AVIF are valid without introducing a white background',status:'passed'});
+for(const file of [new File([png],'photo.jpg',{type:'image/jpeg'}),new File([png],'../photo.png',{type:'image/png'}),new File([png],'renamed.webp',{type:'image/webp'}),new File(['<svg/>'],'renamed.png',{type:'image/png'}),new File([new Uint8Array(maxBuilderBytes+1)],'large.png',{type:'image/png'})])assert.equal(await prepareBuilderImage(file),null);
+results.push({name:'Unsupported MIME, spoofed signatures/extensions, traversal, malformed and oversized rejected',status:'passed'});
+const resized=await sharp(png).resize(2000,2000).png().toBuffer();const converted=await prepareBuilderImage(new File([resized],'large-pixels.png',{type:'image/png'}));assert.ok(converted);const info=await sharp(converted).metadata();assert.ok(info.width<=1600&&info.height<=1600);assert.equal(info.exif,undefined);
+results.push({name:'Decoded image bounded to 1600px and metadata stripped',status:'passed'});
+await mkdir('test-results',{recursive:true});await writeFile('test-results/builder-images.json',JSON.stringify({results},null,2));console.log('4 builder image groups passed.');

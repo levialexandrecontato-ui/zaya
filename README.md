@@ -95,6 +95,16 @@ Usar exclusivamente o projeto existente `zayafest/zaya`, Node 24.x, raiz do repo
 
 Production contém as duas variáveis públicas Supabase e o segredo próprio do gateway. Development e Preview ainda exigem decisão de isolamento; não utilizar os projetos Retorna. As variáveis Mercado Pago existentes são preservadas e não usadas nesta fase. Toda mudança exige novo deployment para publicar o código e incorporar variáveis públicas.
 
+## Montador visual — Fase 2.5 local
+
+O montador tem rota própria `/decoracoes/[slug]/montar`. A Home continua levando à página da decoração; os novos botões aparecem somente quando os componentes estão configurados. Em **Componentes**, cadastre imagens PNG/WebP/AVIF, dimensões, permissões e unidades físicas equivalentes. No editor da decoração, use **Montador visual** para escolher incluídos, obrigatórios, opcionais e composição sugerida. A posição padrão é definida no editor visual.
+
+Componente visual é separado do estoque: o servidor escolhe uma unidade disponível de seu pool. Recursos obrigatórios sem representação visual permanecem na composição física. O preço base não diminui ao remover um incluído permitido. A seleção não reserva estoque; continuar revalida todo o carrinho e cria apenas os holds existentes.
+
+`pnpm test:builder` verifica regras SQL/RLS/IDOR, imagens transparentes e histórico. `node scripts/check-builder-ui.mjs` executa o fluxo completo em build de produção isolado, com fixtures somente locais. Ver [arquitetura](docs/visual-builder-phase25.md) e [relatório local](docs/phase25-local-report.md).
+
+A migration `20261012014403_phase25_visual_builder.sql` está **pendente de autorização para aplicação remota**. O banco oficial permanece na Fase 2. Os tipos atuais incluem o schema PostgreSQL isolado; após aplicar a migration exclusivamente no projeto oficial, substituir por `pnpm db:types`, comparar o schema e executar testes remotos e Advisors. Não publicar este código antes dessa etapa. Nenhuma nova variável de ambiente é necessária.
+
 ## Organização
 
 - `src/app`: Home, produto, rotas do carrinho e admin.

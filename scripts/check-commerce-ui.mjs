@@ -8,7 +8,11 @@ import sharp from 'sharp';
 import { createServerClient } from '@supabase/ssr';
 import { startProviderFixture } from '../tests/backend/provider-fixture.mjs';
 import { sourceFingerprint,copyIsolatedSource } from '../tests/backend/isolated-build.mjs';
-const root=process.cwd(),directory=resolve(root,'.infra-temp','commerce-qa');
+const root=process.cwd(),sharedBuild=resolve(root,'.infra-temp','builder-qa');
+// Both suites use the same isolated provider origin; reuse only an identical
+// source/config build, never a build containing production credentials.
+const sharedHash=await readFile(join(sharedBuild,'source-hash'),'utf8').catch(()=>null);
+const directory=sharedHash===await sourceFingerprint(root)?sharedBuild:resolve(root,'.infra-temp','commerce-qa');
 assert.ok(directory.startsWith(resolve(root,'.infra-temp')));
 await mkdir(directory,{recursive:true});await mkdir('test-results',{recursive:true});
 const fixture=await startProviderFixture({port:3131});const key=randomBytes(32).toString('hex');

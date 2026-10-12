@@ -3,7 +3,7 @@ import { asRole } from './database.mjs';
 
 // Local HTTP protocol fixture. SQL identifiers come only from this fixed allowlist
 // and database metadata. All values are bound; production RLS executes unchanged.
-const tables=new Set(['categories','products','product_images','product_addons','inventory_items','combos','combo_items','availability_blocks','availability_holds','bookings','booking_items','booking_settings','audit_logs']);
+const tables=new Set(['categories','products','product_images','product_addons','inventory_items','combos','combo_items','availability_blocks','availability_holds','bookings','booking_items','booking_settings','audit_logs','builder_components','component_inventory_resources','product_builder_components']);
 export function commerceHttp(db,serialize,diagnostics=[]) {
   const uploads=new Map();
   return async function handle(request,response,url,claims) {
@@ -21,6 +21,7 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
     if(request.method!=='GET') {let raw='';for await(const chunk of request) raw+=chunk;try{body=JSON.parse(raw||'{}');}catch{body={};}}
     try {
       if(url.pathname.startsWith('/storage/v1/object/public/zaya-product-images/')) {
+        response.setHeader('Access-Control-Allow-Origin','*');
         const path=decodeURIComponent(url.pathname.split('/public/zaya-product-images/')[1]);
         const stored=uploads.get(path);response.setHeader('Content-Type',stored?.mime || 'image/webp');response.end(stored?.bytes || await readFile('public/images/marie.webp'));return true;
       }
@@ -30,6 +31,11 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
           current_admin_access:['select public.current_admin_access() as value',[]],
           catalog_components:['select public.catalog_components($1::uuid) as value',[body.p_product]],
           commerce_cart:['select public.commerce_cart($1,$2,$3::jsonb,$4::date,$5) as value',[body.p_gateway_key,body.p_cart_token,JSON.stringify(body.p_items),body.p_event_date||null,body.p_action]],
+          builder_draft:['select public.builder_draft($1,$2,$3,$4,$5::jsonb) as value',[body.p_key,body.p_token,body.p_product,body.p_action,JSON.stringify(body.p_document||{})]],
+          builder_ready:['select public.builder_ready($1) as value',[body.p_product]],
+          admin_builder_component:['select public.admin_builder_component($1::jsonb,$2::uuid[],$3::uuid) as value',[JSON.stringify(body.p_document),body.p_resources,body.p_id||null]],
+          admin_builder_image:['select public.admin_builder_image($1,$2) as value',[body.p_component,body.p_path]],
+          admin_product_builder:['select public.admin_product_builder($1,$2::jsonb) as value',[body.p_product,JSON.stringify(body.p_bindings)]],
           admin_save_product:['select public.admin_save_product($1::jsonb,$2::uuid[],$3::uuid) as value',[JSON.stringify(body.p_document),body.p_resources,body.p_product||null]],
           admin_product_image:['select public.admin_product_image($1::uuid,$2) as value',[body.p_image,body.p_action]],
           admin_product_photo:['select public.admin_product_photo($1::uuid,$2,$3::uuid,$4::jsonb) as value',[body.p_product,body.p_action,body.p_image||null,JSON.stringify(body.p_document||{})]],
@@ -56,7 +62,7 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
         let order='';const parts=url.searchParams.get('order')?.split(',');if(parts?.length) order=' order by '+parts.map(value=>{const [column,direction]=value.split('.');return identifier(column)+(direction==='desc'?' desc':' asc');}).join(',');
         const limit=Math.max(0,Math.min(5000,Number(url.searchParams.get('limit')||1000)));
         const nested=table==='products' && url.searchParams.get('select')?.includes('product_images(');
-        const select=nested?"p.*,(select coalesce(jsonb_agg(to_jsonb(i)),'[]'::jsonb) from public.product_images i where i.product_id=p.id) as product_images":'p.*';
+        const select=nested?"p.*,(select coalesce(jsonb_agg(to_jsonb(i)),'[]'::jsonb) from public.product_images i where i.product_id=p.id) as product_images":table==='product_builder_components'&&url.searchParams.get('select')?.includes('builder_components(')?"p.*,(select to_jsonb(c) from public.builder_components c where c.id=p.component_id) as builder_components":'p.*';
         rows=(await query(`select ${select} from public.${table} p${filter}${order} limit ${limit}`,values)).rows;
       } else {
         const keys=Object.keys(body);keys.forEach(identifier);

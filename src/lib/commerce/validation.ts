@@ -10,7 +10,8 @@ export function readCart(value: unknown): CartItem[] | null {
   const result: CartItem[] = [];
   for (const row of value) {
     if (!row || typeof row !== "object" || !uuidPattern.test(row.product_id) || !Number.isInteger(row.quantity) || row.quantity < 1 || row.quantity > 99 || result.some(i => i.product_id === row.product_id)) return null;
-    result.push({ product_id: row.product_id, quantity: row.quantity });
+    if(row.builder_draft_id!==undefined && (typeof row.builder_draft_id!=="string" || !uuidPattern.test(row.builder_draft_id)))return null;
+    result.push({ product_id: row.product_id, quantity: row.quantity,...(row.builder_draft_id?{builder_draft_id:row.builder_draft_id}:{}) });
   }
   return result;
 }

@@ -26,6 +26,7 @@
     "test:backend": "node scripts/test-backend.mjs",
     "test:commerce": "node scripts/test-commerce.mjs",
     "test:catalog": "node scripts/test-catalog-admin.mjs && node --conditions=react-server scripts/test-catalog-upload.mjs",
+    "test:builder": "node scripts/test-builder.mjs && node --conditions=react-server scripts/test-builder-images.mjs && node scripts/test-builder-state.mjs",
     "check:commerce-ui": "node scripts/check-commerce-ui.mjs",
     "db:types": "node scripts/generate-db-types.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
@@ -39,7 +40,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "0.0.1",
-    "sharp": "0.34.5"
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import ts from 'typescript';
+await mkdir('.infra-temp/builder-state-model',{recursive:true});
+for(const file of ['types','state']){const source=await readFile(`src/lib/builder/${file}.ts`,'utf8');const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace('"./types"','"./types.mjs"');await writeFile(`.infra-temp/builder-state-model/${file}.mjs`,compiled);}
+const {builderCategories,defaultPlacement,suggested,estimate,layoutSignature}=await import('../.infra-temp/builder-state-model/types.mjs');
+const {commit,historyStep,normalize,restore}=await import('../.infra-temp/builder-state-model/state.mjs');
+const results=[];const c={id:randomUUID(),category:'mesas',default_x:.5,default_y:.6,default_scale:1,min_scale:.5,max_scale:1.5,default_rotation:0,default_z_index:30,can_move:true,can_resize:true,can_remove:true,can_change_layer:true,price_cents:3500,binding:{is_required:false,is_included:false,default_selected:false,price_override_cents:3000}};
+const required={...c,id:randomUUID(),binding:{...c.binding,is_included:true,is_required:true,default_selected:true}};
+const options=[required,c];let state={past:[],present:suggested(options),future:[]};assert.equal(state.present.length,1);state=commit(state,[...state.present,defaultPlacement(c)]);assert.equal(state.present.length,2);assert.equal(estimate(10000,options,state.present),13000);
+results.push({name:'Default required/included and optional selection estimate',status:'passed'});
+const p=normalize({...defaultPlacement(c),x:-2,y:10,scale:100,z_index:99},c);assert.equal(p.x,0);assert.equal(p.y,1);assert.equal(p.scale,1.5);assert.equal(p.z_index,39);
+state=commit(state,state.present.map(item=>item.component_id===c.id?p:item));state=historyStep(state,'undo',options);assert.equal(state.present[1].x,.5);state=historyStep(state,'redo',options);assert.equal(state.present[1].x,0);
+results.push({name:'Move/resize/layer bounded; undo and redo restore normalized snapshots',status:'passed'});
+assert.deepEqual(restore(state.present,options).map(i=>i.x),[.5,.5]);const fixed=normalize({...p,x:.8,scale:1.3,z_index:38},{...c,can_move:false,can_resize:false,can_change_layer:false});assert.equal(fixed.x,.5);assert.equal(fixed.scale,1);assert.equal(fixed.z_index,30);
+for(let i=0;i<60;i++)state=commit(state,state.present.map(p=>({...p,x:i%2?.3:.7})));assert.equal(state.past.length,40);assert.equal(builderCategories.length,10);
+results.push({name:'Restore/organize, fixed permissions, structural layers and 40-operation history',status:'passed'});
+const ordered=defaultPlacement(c),reordered={z_index:ordered.z_index,rotation:ordered.rotation,scale:ordered.scale,y:ordered.y,x:ordered.x,component_id:ordered.component_id};assert.equal(layoutSignature([ordered]),layoutSignature([reordered]));const unchanged=commit(state,state.present.map(p=>({...p})));assert.equal(unchanged,state);results.push({name:'Canonical equality ignores JSONB property order and does not create no-op undo entries',status:'passed'});
+await mkdir('test-results',{recursive:true});await writeFile('test-results/builder-state.json',JSON.stringify({results},null,2));console.log('4 builder state groups passed.');
