@@ -1,5 +1,7 @@
 # Fase 2.5 — relatório local
 
+Registro histórico do resultado local no commit `52cf0af1999cca705e15ca4551330424ab77b724`, anterior à autorização remota. A etapa posterior está documentada no [relatório de homologação remota](phase25-remote-report.md).
+
 Implementação local concluída na branch `main`, sem push, deploy ou alteração de dados de produção. A aplicação da migration e a homologação remota permanecem pendentes de autorização. A produção continua na Fase 2.
 
 ## Arquitetura e experiência

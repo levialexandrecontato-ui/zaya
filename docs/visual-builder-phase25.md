@@ -28,7 +28,7 @@ Novas migrations somente; nenhuma migration aplicada será editada. Aplicação 
 
 ## Estado de homologação
 
-A implementação e os testes usam a migration nova em PostgreSQL isolado. A revisão automática de aprovação bloqueou sua aplicação remota por interpretar que o relatório local deve preceder qualquer publicação. A migration não foi executada no projeto oficial; a autorização será solicitada com o resultado local concreto. Os tipos do schema isolado estão identificados como provisórios e serão substituídos pela CLI oficial depois da aplicação autorizada.
+A implementação foi validada primeiro em PostgreSQL isolado. A revisão automática inicialmente bloqueou a aplicação remota, que foi posteriormente autorizada explicitamente pelo usuário e concluída exclusivamente no projeto oficial. Os tipos provisórios foram substituídos pelos tipos oficiais da CLI; schema, RLS/IDOR e concorrência remotos passaram. Não houve push ou deploy. Ver [relatório remoto](phase25-remote-report.md).
 
 A transparência é verificada por pixels com alpha zero, parcial e opaco, incluindo PNG e AVIF. Sharp foi alinhado em 0.35.5 com a versão usada pelo Next instalado, eliminando duas versões nativas diferentes. O upload do montador não usa flatten nem background; fotos comerciais mantêm o pipeline anterior e têm sua própria regressão.
 

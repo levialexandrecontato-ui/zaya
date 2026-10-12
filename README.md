@@ -103,7 +103,9 @@ Componente visual é separado do estoque: o servidor escolhe uma unidade dispon�
 
 `pnpm test:builder` verifica regras SQL/RLS/IDOR, imagens transparentes e histórico. `node scripts/check-builder-ui.mjs` executa o fluxo completo em build de produção isolado, com fixtures somente locais. Ver [arquitetura](docs/visual-builder-phase25.md) e [relatório local](docs/phase25-local-report.md).
 
-A migration `20261012014403_phase25_visual_builder.sql` está **pendente de autorização para aplicação remota**. O banco oficial permanece na Fase 2. Os tipos atuais incluem o schema PostgreSQL isolado; após aplicar a migration exclusivamente no projeto oficial, substituir por `pnpm db:types`, comparar o schema e executar testes remotos e Advisors. Não publicar este código antes dessa etapa. Nenhuma nova variável de ambiente é necessária.
+A migration `20261012014403_phase25_visual_builder.sql` foi autorizada e aplicada exclusivamente no Supabase oficial. Os tipos foram gerados pela CLI oficial e o schema remoto foi comparado integralmente. RLS/IDOR, preço, snapshots e concorrência remotos passaram com transações revertidas; nenhum cadastro de teste permaneceu em produção. Ver [homologação remota](docs/phase25-remote-report.md). O código ainda não foi publicado e exige aprovação separada de push/deploy. Nenhuma nova variável de ambiente é necessária.
+
+Roteiros operacionais: `node scripts/check-builder-remote.mjs` e `node scripts/check-builder-concurrency-remote.mjs`. Exigem autorização de homologação no projeto oficial, sessão administrativa existente e, no teste de concorrência, uma unidade real disponível. Não fazem parte do CI automático; o segundo roteiro mantém um lock curto e depois reverte ambos os probes.
 
 ## Organização
 
