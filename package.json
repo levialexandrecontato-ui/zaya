@@ -34,7 +34,9 @@
     "test:interactive-demo": "node scripts/test-interactive-demo.mjs && node scripts/test-interactive-demo-compatibility.mjs",
     "check:interactive-demo-ui": "node scripts/check-interactive-demo-ui.mjs",
     "test:phase3a": "node scripts/test-phase3a-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-phase3a-meta.mjs",
-    "check:phase3a-ui": "node scripts/check-phase3a-ui.mjs"
+    "check:phase3a-ui": "node scripts/check-phase3a-ui.mjs",
+    "test:phase3b": "node scripts/test-phase3b-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-phase3b-provider.mjs",
+    "check:phase3b-ui": "node scripts/check-phase3b-ui.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

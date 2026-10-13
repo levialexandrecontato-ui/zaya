@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   logging: {
     serverFunctions: false,
     browserToTerminal: false,
-    incomingRequests: { ignore: [/\/admin(?:\/|\?|$)/, /\/api\/webhooks\/meta-whatsapp(?:\/|\?|$)/] },
+    incomingRequests: { ignore: [/\/admin(?:\/|\?|$)/, /\/api\/webhooks\/(?:meta-whatsapp|mercadopago)(?:\/|\?|$)/, /\/api\/cart\/bookings(?:\/|\?|$)/, /\/reserva(?:\/|\?|$)/] },
   },
   images: {
     remotePatterns: photoHost ? [{ protocol: photoHost.protocol === "https:" ? "https" : "http", hostname: photoHost.hostname, port: photoHost.port, pathname: "/storage/v1/object/public/zaya-product-images/**", search: "" }] : [],

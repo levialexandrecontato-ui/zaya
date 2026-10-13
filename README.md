@@ -119,6 +119,18 @@ Execute `pnpm test:phase3a` e `pnpm check:phase3a-ui` para homologar com Postgre
 
 A migration `20261012202932_phase3a_admin_reservations_meta.sql` foi aplicada exclusivamente no Supabase oficial `frprtjjqazxbtqdtjvkh`, com schema/grants/RLS/RPCs homologados remotamente e tipos oficiais gerados. `node scripts/check-phase3a-remote.mjs` executa probes administrativos/Meta com rollback; requer autorização remota, vínculo oficial e sessão Auth administrativa existente. O roteiro não envia mensagens nem cria reservas/estoque. Ver [relatório local original](docs/phase3a-local-report.md) e [rollout remoto](docs/phase3a-remote-report.md). Configuração manual do webhook na Meta e envio controlado permanecem gates separados; não ativar gatilhos automáticos.
 
+## Fase 3B — Gate 1, rollout sem cobrança
+
+Checkout em `/checkout`, acompanhamento em `/reserva/[publicCode]` e webhook em `/api/webhooks/mercadopago`. As rotas do cliente ficam sob `/api/cart/bookings` para aproveitar o cookie HttpOnly do carrinho existente. O backend reconcilia composição, estoque, preços e sinal de 50%; nenhum valor do navegador autoriza cobrança. A confirmação depende de GET server-side da Orders API e de uma transação no banco.
+
+A migration `20261013003835_phase3b_deposit_orders.sql`, aplicada no Supabase oficial após autorização específica, centraliza carrinho 15 minutos, checkout 40 minutos e Pix 30 minutos. Uma Order incerta mantém o estoque protegido; aprovação tardia sem disponibilidade registra exceção administrativa. Há apenas um checkout por capability de carrinho, com acompanhamento no mesmo navegador durante a sessão existente de duas horas. Não existe OTP/portal do cliente nesta fase.
+
+Execute `pnpm test:phase3b` e `pnpm check:phase3b-ui`. O segundo cria um build de produção em `.infra-temp/phase3b-qa`, usa PostgreSQL/Auth/Data API/Orders HTTP locais e substitui o Brick por um simulador de tokenização, sem dados de cartão. Nenhum serviço de produção é usado. Audite esse artefato com `pnpm check:secrets .infra-temp/phase3b-qa/.next`. Resultados e capturas ficam em `test-results` e são ignorados pelo Git.
+
+Variáveis preservadas: `MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET` exclusivamente no servidor; `NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY` somente para o SDK oficial no browser. Nenhum valor/env foi criado ou alterado. Tipos oficiais regenerados pelo Supabase CLI; o adaptador expressa somente argumentos nullable.
+
+Ver [homologação local](docs/phase3b-local-report.md) e [banco oficial/Gate 1](docs/phase3b-gate1-database-report.md). `node scripts/check-phase3b-remote.mjs` exige autorização, vínculo oficial e sessão admin existente; seus probes usam ROLLBACK, sem bookings/estoque/crédito simulado. Configuração manual do webhook e teste oficial sem cobrança são gates posteriores à publicação. Order/cobrança real e gatilhos WhatsApp exigem nova autorização. Refund, saldo operacional, cron e Fase 3C continuam fora do escopo.
+
 ## Organização do código
 
 - `src/app`: Home, produto, rotas do carrinho e admin.

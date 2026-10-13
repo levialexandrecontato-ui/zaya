@@ -13,7 +13,8 @@ const root=process.cwd(),sharedBuild=resolve(root,'.infra-temp','builder-qa');
 // source/config build, never a build containing production credentials.
 const sharedHash=await readFile(join(sharedBuild,'source-hash'),'utf8').catch(()=>null);
 const phase3aBuild=resolve(root,'.infra-temp','phase3a-qa'),phase3aHash=await readFile(join(phase3aBuild,'source-hash'),'utf8').catch(()=>null),currentHash=await sourceFingerprint(root);
-const directory=sharedHash===currentHash?sharedBuild:phase3aHash===currentHash?phase3aBuild:resolve(root,'.infra-temp','commerce-qa');
+const phase3bBuild=resolve(root,'.infra-temp','phase3b-qa'),phase3bHash=await readFile(join(phase3bBuild,'source-hash'),'utf8').catch(()=>null),phase3bOrigin=await readFile(join(phase3bBuild,'public-fixture-origin'),'utf8').catch(()=>null);
+const directory=phase3bHash===currentHash&&phase3bOrigin==='http://127.0.0.1:3131'?phase3bBuild:sharedHash===currentHash?sharedBuild:phase3aHash===currentHash?phase3aBuild:resolve(root,'.infra-temp','commerce-qa');
 assert.ok(directory.startsWith(resolve(root,'.infra-temp')));
 await mkdir(directory,{recursive:true});await mkdir('test-results',{recursive:true});
 const fixture=await startProviderFixture({port:3131});const key=randomBytes(32).toString('hex');

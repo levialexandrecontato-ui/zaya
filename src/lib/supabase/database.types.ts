@@ -169,6 +169,7 @@ export type Database = {
         Row: {
           booking_id: string
           combo_id: string | null
+          composition_snapshot: Json | null
           created_at: string
           id: string
           name_snapshot: string
@@ -180,6 +181,7 @@ export type Database = {
         Insert: {
           booking_id: string
           combo_id?: string | null
+          composition_snapshot?: Json | null
           created_at?: string
           id?: string
           name_snapshot: string
@@ -191,6 +193,7 @@ export type Database = {
         Update: {
           booking_id?: string
           combo_id?: string | null
+          composition_snapshot?: Json | null
           created_at?: string
           id?: string
           name_snapshot?: string
@@ -231,6 +234,8 @@ export type Database = {
           balance_due_days: number
           business_timezone: string
           cancellation_days: number
+          cart_hold_minutes: number
+          checkout_hold_minutes: number
           created_at: string
           customer_self_cancellation_enabled: boolean
           deposit_percentage: number
@@ -239,6 +244,7 @@ export type Database = {
           nonpayment_retention_percentage_of_deposit: number
           pickup_day_offset: number | null
           pickup_time: string | null
+          pix_expiration_minutes: number
           return_day_offset: number | null
           return_time: string | null
           singleton: boolean
@@ -252,6 +258,8 @@ export type Database = {
           balance_due_days: number
           business_timezone?: string
           cancellation_days: number
+          cart_hold_minutes?: number
+          checkout_hold_minutes?: number
           created_at?: string
           customer_self_cancellation_enabled: boolean
           deposit_percentage: number
@@ -260,6 +268,7 @@ export type Database = {
           nonpayment_retention_percentage_of_deposit: number
           pickup_day_offset?: number | null
           pickup_time?: string | null
+          pix_expiration_minutes?: number
           return_day_offset?: number | null
           return_time?: string | null
           singleton?: boolean
@@ -273,6 +282,8 @@ export type Database = {
           balance_due_days?: number
           business_timezone?: string
           cancellation_days?: number
+          cart_hold_minutes?: number
+          checkout_hold_minutes?: number
           created_at?: string
           customer_self_cancellation_enabled?: boolean
           deposit_percentage?: number
@@ -281,6 +292,7 @@ export type Database = {
           nonpayment_retention_percentage_of_deposit?: number
           pickup_day_offset?: number | null
           pickup_time?: string | null
+          pix_expiration_minutes?: number
           return_day_offset?: number | null
           return_time?: string | null
           singleton?: boolean
@@ -871,34 +883,58 @@ export type Database = {
       payment_attempts: {
         Row: {
           created_at: string
+          dispatch_started_at: string | null
+          dispatch_until: string | null
           expires_at: string | null
           id: string
           idempotency_key: string
+          method: string | null
           payment_id: string
           provider: string
+          provider_payment_id: string | null
           provider_reference: string | null
+          provider_status: string | null
+          provider_status_detail: string | null
+          request_hash: string | null
+          retry_after: string | null
           status: string
           updated_at: string
         }
         Insert: {
           created_at?: string
+          dispatch_started_at?: string | null
+          dispatch_until?: string | null
           expires_at?: string | null
           id?: string
           idempotency_key: string
+          method?: string | null
           payment_id: string
           provider: string
+          provider_payment_id?: string | null
           provider_reference?: string | null
+          provider_status?: string | null
+          provider_status_detail?: string | null
+          request_hash?: string | null
+          retry_after?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
+          dispatch_started_at?: string | null
+          dispatch_until?: string | null
           expires_at?: string | null
           id?: string
           idempotency_key?: string
+          method?: string | null
           payment_id?: string
           provider?: string
+          provider_payment_id?: string | null
           provider_reference?: string | null
+          provider_status?: string | null
+          provider_status_detail?: string | null
+          request_hash?: string | null
+          retry_after?: string | null
           status?: string
           updated_at?: string
         }
@@ -1330,6 +1366,7 @@ export type Database = {
         Args: { p_component: string; p_path: string }
         Returns: undefined
       }
+      admin_checkout_exception: { Args: { p_code: string }; Returns: Json }
       admin_composition_check: { Args: { p_product: string }; Returns: Json }
       admin_notification_settings: {
         Args: { p_enabled: boolean; p_phone_1: string; p_phone_2?: string }
@@ -1390,6 +1427,15 @@ export type Database = {
         Returns: Json
       }
       catalog_components: { Args: { p_product: string }; Returns: Json }
+      checkout_command: {
+        Args: {
+          p_action: string
+          p_document: Json
+          p_key: string
+          p_token: string
+        }
+        Returns: Json
+      }
       commerce_cart: {
         Args: {
           p_action?: string

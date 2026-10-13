@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { readdir, readFile, stat, mkdir, writeFile } from 'node:fs/promises';
 
 const findings = [];
+const buildDirectory = process.argv[2] ?? '.next';
+assert.ok(/^(?:\.next|\.infra-temp\/[a-z0-9-]+\/\.next)$/.test(buildDirectory),'Audit build must be local and inside the workspace');
 const tracked = execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
 assert.ok(!tracked.some(f=>/(^|\/)\.env(?:$|\.)/.test(f) && !f.endsWith('.env.example')),'An environment file is tracked');
 assert.ok(!tracked.some(f=>/(^|\/)(\.infra-temp|node_modules|\.vercel|\.next)\//.test(f)),'Private/generated files are tracked');
@@ -18,7 +20,7 @@ for (const file of (await readdir('.')).filter(f=>/^\.env(?:$|\.)/.test(f) && f!
     const match = /^([A-Z][A-Z0-9_]*)\s*=\s*(.*)$/.exec(line);
     if (!match) continue;
     const [,name,raw] = match; envNames.push(name);
-    if (name.startsWith('NEXT_PUBLIC_') && /(SECRET|SERVICE_ROLE|PASSWORD|ACCESS_TOKEN|WHATSAPP|MERCADO_PAGO|WEBHOOK)/.test(name)) findings.push(`Public secret variable name in ${file}`);
+    if (name.startsWith('NEXT_PUBLIC_') && name!=='NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY' && /(SECRET|SERVICE_ROLE|PASSWORD|ACCESS_TOKEN|WHATSAPP|MERCADO_PAGO|WEBHOOK)/.test(name)) findings.push(`Public secret variable name in ${file}`);
     if (!name.startsWith('NEXT_PUBLIC_')) {
       const value = raw.replace(/^['"]|['"]$/g,'');
       if (value.length >= 8) secretValues.push(value);
@@ -40,9 +42,9 @@ async function collect(dir) {
   } catch(error) { if (error.code==='ENOENT') return []; throw error; }
 }
 const source = [...new Set([...tracked.filter(f=>/\.(?:m?[jt]sx?|json|sql|md|ya?ml|toml)$/.test(f)),'.env.example','supabase/config.toml',...await collect('src'),...await collect('scripts'),...await collect('tests'),...await collect('supabase/migrations'),...await collect('docs')])];
-const browserFiles = [...await collect('.next/static'),...await collect('public'),...(await collect('.next/server/app')).filter(f=>f.endsWith('.html')), ...await collect('out')];
-assert.ok(await stat('.next/BUILD_ID').then(()=>true).catch(()=>false),'Run the production build before the secret audit');
-const logs = [...await collect('.next/diagnostics'),...await collect('test-results')].filter(f=>f.endsWith('.log'));
+const browserFiles = [...await collect(buildDirectory+'/static'),...await collect('public'),...(await collect(buildDirectory+'/server/app')).filter(f=>f.endsWith('.html')), ...await collect('out')];
+assert.ok(await stat(buildDirectory+'/BUILD_ID').then(()=>true).catch(()=>false),'Run the production build before the secret audit');
+const logs = [...await collect(buildDirectory+'/diagnostics'),...await collect('test-results')].filter(f=>f.endsWith('.log'));
 const removedFiles = new Set();
 for (const file of [...new Set([...source,...browserFiles,...logs])]) {
   const content = await readFile(file,'utf8').catch(error=>{if(error.code==='ENOENT' && tracked.includes(file)) {removedFiles.add(file);return null;}throw error;});
@@ -62,5 +64,5 @@ for (const file of [...new Set([...source,...browserFiles,...logs])]) {
 }
 assert.deepEqual(findings,[],'Potential credential exposure; see file paths only');
 await mkdir('test-results',{recursive:true});
-await writeFile('test-results/secret-audit.json',JSON.stringify({status:'passed',sourceFiles:source.length-removedFiles.size,trackedDeletions:removedFiles.size,browserArtifacts:browserFiles.length,logs:logs.length,environmentNames:[...new Set(envNames)],serverValuesCompared:secretValues.length,findings},null,2));
+await writeFile('test-results/secret-audit.json',JSON.stringify({status:'passed',buildDirectory,sourceFiles:source.length-removedFiles.size,trackedDeletions:removedFiles.size,browserArtifacts:browserFiles.length,logs:logs.length,environmentNames:[...new Set(envNames)],serverValuesCompared:secretValues.length,findings},null,2));
 console.log(`Secret audit passed: ${source.length-removedFiles.size} source files, ${browserFiles.length} public build artifacts, ${logs.length} logs. No values printed.`);

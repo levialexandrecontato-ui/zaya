@@ -34,6 +34,8 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
           meta_notification_command:['select public.meta_notification_command($1,$2,$3::jsonb) as value',[body.p_key,body.p_action,JSON.stringify(body.p_document)]],
           catalog_components:['select public.catalog_components($1::uuid) as value',[body.p_product]],
           commerce_cart:['select public.commerce_cart($1,$2,$3::jsonb,$4::date,$5) as value',[body.p_gateway_key,body.p_cart_token,JSON.stringify(body.p_items),body.p_event_date||null,body.p_action]],
+          checkout_command:['select public.checkout_command($1,$2,$3,$4::jsonb) as value',[body.p_key,body.p_token,body.p_action,JSON.stringify(body.p_document)]],
+          admin_checkout_exception:['select public.admin_checkout_exception($1) as value',[body.p_code]],
           builder_selection:['select public.builder_selection($1,$2,$3,$4,$5::jsonb) as value',[body.p_key,body.p_token,body.p_product,body.p_action,JSON.stringify(body.p_document||{})]],
           admin_product_demo:['select public.admin_product_demo($1,$2::jsonb,$3) as value',[body.p_product,JSON.stringify(body.p_document),body.p_revision||0]],
           admin_composition_check:['select public.admin_composition_check($1) as value',[body.p_product]],

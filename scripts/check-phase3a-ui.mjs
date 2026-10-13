@@ -8,7 +8,9 @@ import {createServerClient} from '@supabase/ssr';
 import {startProviderFixture} from '../tests/backend/provider-fixture.mjs';
 import {copyIsolatedSource,sourceFingerprint} from '../tests/backend/isolated-build.mjs';
 
-const root=process.cwd(),directory=resolve('.infra-temp/phase3a-qa');
+const root=process.cwd(),shared=resolve('.infra-temp/phase3b-qa');
+const sharedHash=await readFile(join(shared,'source-hash'),'utf8').catch(()=>null),sharedOrigin=await readFile(join(shared,'public-fixture-origin'),'utf8').catch(()=>null);
+const directory=sharedHash===await sourceFingerprint(root)&&sharedOrigin==='http://127.0.0.1:3131'?shared:resolve('.infra-temp/phase3a-qa');
 await mkdir(directory,{recursive:true});await mkdir('test-results',{recursive:true});
 const fixture=await startProviderFixture({port:3131}),key=randomBytes(32).toString('hex'),secret=randomBytes(32).toString('hex'),verify=randomBytes(32).toString('hex');
 await fixture.db.query("insert into zaya_private.commerce_gateway(key_hash) values(sha256(convert_to($1,'UTF8')))",[key]);
