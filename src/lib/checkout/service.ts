@@ -4,6 +4,7 @@ import { normalizeOrder } from "../mercadopago/order";
 import { MercadoPagoError, type createMercadoPagoClient } from "../mercadopago/client";
 import { CheckoutError, type CheckoutStore } from "./store";
 import type { CardArtifact } from "./types";
+import { assertPaymentCreationAllowed } from "./payment-gate";
 type Provider = ReturnType<typeof createMercadoPagoClient>;
 export async function reconcileOrder(store: CheckoutStore, provider: Provider, orderId: string) {
   const raw = await provider.getOrder(orderId);
@@ -25,6 +26,7 @@ export async function reconcileOrder(store: CheckoutStore, provider: Provider, o
   }
 }
 export async function createDeposit(store: CheckoutStore, provider: Provider, input: { code: string; token: string; requestId: string; card?: CardArtifact }) {
+  assertPaymentCreationAllowed();
   // Store only a digest of the artifact, never the card token or raw card fields.
   const requestHash = createHash("sha256").update(JSON.stringify(input.card ?? { method: "pix" })).digest("hex");
   const prepared = await store.command("prepare", { code: input.code, method: input.card ? "card" : "pix", request_id: input.requestId, request_hash: requestHash }, input.token);

@@ -1,6 +1,7 @@
 import "server-only";
 import { centsDecimal } from "./money";
 import type { CardArtifact } from "../checkout/types";
+import { assertPaymentCreationAllowed } from "../checkout/payment-gate";
 export class MercadoPagoError extends Error {
   readonly code: string; readonly retryAfter: number | null;
   constructor(code: string, retryAfter: number | null = null) { super(code); this.code = code; this.retryAfter = retryAfter; }
@@ -31,6 +32,7 @@ export function createMercadoPagoClient(options: { accessToken: string; fetcher?
   }
   return {
     async createDepositOrder(input: { cents: bigint; attemptId: string; email: string; cpf: string; pixMinutes: number; card?: CardArtifact }) {
+      assertPaymentCreationAllowed();
       const amount = centsDecimal(input.cents), method = input.card ? { id: input.card.method, type: input.card.type, token: input.card.token, installments: input.card.installments } : { id: "pix", type: "bank_transfer" };
       return call("/v1/orders", { method: "POST", headers: { "X-Idempotency-Key": input.attemptId }, body: JSON.stringify({ type: "online", processing_mode: "automatic", external_reference: input.attemptId, total_amount: amount, transactions: { payments: [{ amount, payment_method: method, ...(!input.card ? { expiration_time: `PT${input.pixMinutes}M` } : {}) }] }, payer: { email: input.email, identification: { type: "CPF", number: input.cpf } } }) });
     },
