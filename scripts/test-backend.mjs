@@ -35,10 +35,12 @@ try {
   const pb = await id('insert into public.profiles(auth_user_id,full_name) values($1,$2)', [b, 'Fixture B']);
   const addressB = await id("insert into public.customer_addresses(customer_id,recipient_name,postal_code,street,number,neighborhood,city,state) values($1,'Fixture B','12345678','Rua teste','1','Centro','Jacareí','SP')",[pb]);
   const category = await id("insert into public.categories(name,slug) values('Fixture','fixture')");
-  const product = await id("insert into public.products(category_id,name,slug,price_cents) values($1,'Original','original',20000)",[category]);
+  const product = await id("insert into public.products(category_id,name,slug,price_cents,is_active) values($1,'Original','original',20000,false)",[category]);
   const inactive = await id("insert into public.products(category_id,name,slug,price_cents,is_active) values($1,'Hidden','hidden',20000,false)",[category]);
   const inventory = await id("insert into public.inventory_items(name,internal_code) values('Unit','UNIT-1')");
   const combo = await id("insert into public.combos(name,slug,price_cents) values('Combo','combo',20000)");
+  await db.query('insert into public.combo_items(combo_id,inventory_item_id) values($1,$2)',[combo,inventory]);
+  await db.query('update public.products set combo_id=$2,is_active=true where id=$1',[product,combo]);
   const booking = customer => id("insert into public.bookings(customer_id,source,event_date) values($1,'admin','2030-06-30')",[customer]);
   const ba = await booking(pa); const bb = await booking(pb);
   const itemB = await id("insert into public.booking_items(booking_id,product_id,quantity,name_snapshot,unit_price_cents) values($1,$2,1,'forged',1)",[bb,product]);

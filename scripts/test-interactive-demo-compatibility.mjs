@@ -1,3 +1,4 @@
+// Historical visual/optional contracts only; current fixed-kit behavior is tested in test-fixed-catalog.mjs.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID,randomBytes} from 'node:crypto';

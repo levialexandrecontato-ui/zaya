@@ -8,8 +8,8 @@ export interface CartQuote {
 }
 export const itemMessages: Record<ItemStatus,string> = {
   COMPOSITION_INCOMPLETE:"Esta decoração não está disponível para locação no momento. Escolha outra decoração.",
-  COMPONENT_UNAVAILABLE: "Um item ficou indisponível para esta data. Remova um opcional ou escolha outra data.",
-  COMPONENT_INACTIVE: "Um item não está mais disponível no montador. Revise sua composição.",
+  COMPONENT_UNAVAILABLE: "Esta decoração não tem todos os itens disponíveis para a data. Escolha outra data.",
+  COMPONENT_INACTIVE: "Esta decoração não está disponível para locação no momento. Escolha outra decoração.",
   HOLD_CONFLICT: "Outra pessoa acabou de selecionar um dos itens. Confira a disponibilidade novamente.",
   AVAILABLE: "Disponível para a sua festa.", UNAVAILABLE: "Esta decoração não está mais disponível para a data escolhida.",
   PRICE_CHANGED: "O preço foi atualizado. Confira os novos valores antes de continuar.", PRODUCT_INACTIVE: "Esta decoração não está mais disponível para locação.",

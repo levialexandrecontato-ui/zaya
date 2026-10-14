@@ -21,5 +21,6 @@ function storageState<T>(key: string,parse: (value: string) => T,fallback: T) {
   }
   return function useStoredValue(): [T,typeof set] {return [useSyncExternalStore(subscribe,snapshot,() => fallback),set];};
 }
-export const useStoredCart = storageState<CartItem[]>("zaya-cart-items",raw => {try {return readCart(JSON.parse(raw)) || [];} catch {return [];}},[]);
+// Historical selections become fixed product lines; custom drafts never leave storage.
+export const useStoredCart = storageState<CartItem[]>("zaya-cart-items",raw => {try {const stored=JSON.parse(raw);return readCart(Array.isArray(stored)?stored.map(row=>({product_id:row?.product_id,quantity:row?.quantity})):stored)||[];} catch {return [];}},[]);
 export const useStoredPartyDate = storageState<string>("zaya-party-date",raw => {try {const value = JSON.parse(raw);return validDate(value) ? value : "";} catch {return validDate(raw) ? raw : "";}},"");

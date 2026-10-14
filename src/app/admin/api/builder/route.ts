@@ -14,6 +14,7 @@ export async function GET(request:NextRequest){
 }
 export async function POST(request:NextRequest){const access=await getAdminAccess();if(access.status!=="allowed")return recoveryResponse({message:"Acesso administrativo necessário."},access.status==="forbidden"?403:401);
  const body=await readRecoveryBody(request);if(!body || (body.id!==undefined&&body.id!==null&&(typeof body.id!=="string"||!uuidPattern.test(body.id))))return recoveryResponse({message:"Cadastro inválido."},400);
+ if(['demo','bindings','composition'].includes(String(body.action)))return recoveryResponse({message:"Edite a composição fixa no Catálogo."},410);
  try{
  if(body.action==="component_save"){
   if(!body.document||typeof body.document!=="object"||Array.isArray(body.document)||typeof body.quantity!=="number"||parseStockQuantity(body.quantity)===null||typeof body.controlled!=="boolean"||typeof body.revision!=="number"||!Number.isSafeInteger(body.revision)||body.revision<0)return recoveryResponse({message:"Confira os dados e a quantidade em estoque."},400);

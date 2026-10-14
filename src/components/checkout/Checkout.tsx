@@ -18,16 +18,13 @@ function BookingSummary({ booking }: { booking: Pick<CheckoutBooking, "total_cen
 export function Checkout() {
   const { items, check } = useCart(), { chosenDate } = usePartyDate(), router = useRouter();
   const [quote, setQuote] = useState<CartQuote | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false), [step, setStep] = useState<"summary" | "data">("summary"), [address, setAddress] = useState(false);
-  const [offers, setOffers] = useState<{ product_id: string; addon_for: string; name: string; price_cents: number }[]>([]), [selected, setSelected] = useState<string[]>([]);
   useEffect(() => { if (!items.length || !chosenDate) return; let disposed = false; void check(items).then(value => { if (!disposed) setQuote(value); }).catch(() => { if (!disposed) setError("Não foi possível verificar sua decoração. Volte ao carrinho e tente novamente."); });return () => { disposed = true; }; }, [check, chosenDate, items]);
-  useEffect(() => { if (!items.length) return; let disposed = false; void request("/api/cart/bookings/options", { items }).then(value => { if (!disposed) setOffers(value.offers ?? []); }).catch(() => {}); return () => { disposed = true; }; }, [items]);
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     const customer: Record<string, unknown> = Object.fromEntries(["full_name", "email", "phone_e164", "cpf"].map(k => [k, form.get(k)]));
     if (address) customer.address = Object.fromEntries(["postal_code", "street", "number", "complement", "neighborhood", "city", "state"].map(k => [k, form.get(k)]));
     setBusy(true); setError("");
-    const additional = offers.filter(o => selected.includes(o.product_id) && !items.some(i => i.product_id === o.product_id)).map(o => ({ product_id: o.product_id, addon_for: o.addon_for, quantity: 1 }));
-    try { const result = await request("/api/cart/bookings", { items: [...items, ...additional], date: chosenDate, customer }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); } router.push(`/reserva/${result.code}`); }
+    try { const result = await request("/api/cart/bookings", { items, date: chosenDate, customer }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); } router.push(`/reserva/${result.code}`); }
     catch (failure) { setError(failure instanceof Error ? failure.message : "Confira os dados e tente novamente."); } finally { setBusy(false); }
   }
   const ready = quote && ["AVAILABLE", "HELD"].includes(quote.status);
@@ -35,7 +32,6 @@ export function Checkout() {
     <section className={styles.panel}>{!items.length || !chosenDate ? <><h2>Comece pelo carrinho</h2><p>Escolha sua decoração e a data da festa.</p><Link href="/#decoracoes" className="button-primary">Ver decorações</Link></> : <>
       <h2>{step === "summary" ? "Confira sua festa" : "Seus dados"}</h2><p>Data da festa: {new Date(`${chosenDate}T12:00:00`).toLocaleDateString("pt-BR")}</p>
       {quote && <><ul className={styles.items}>{quote.items.map(item => <li key={item.product_id}><span>{item.name}</span><strong>{item.price_cents !== null && money(item.price_cents)}</strong></li>)}</ul><BookingSummary booking={{ total_cents: quote.total_cents ?? 0, deposit_cents: quote.deposit_cents ?? 0, balance_cents: quote.balance_cents ?? 0 }} /></>}
-      {step === "summary" && offers.length > 0 && <fieldset className={styles.form}><legend>Adicionais disponíveis</legend>{offers.filter(o => !items.some(i => i.product_id === o.product_id)).map(o => <label className={styles.checkbox} key={`${o.addon_for}-${o.product_id}`}><input type="checkbox" checked={selected.includes(o.product_id)} onChange={e => setSelected(previous => e.target.checked ? [...previous, o.product_id] : previous.filter(id => id !== o.product_id))} />{o.name} · {money(o.price_cents)}</label>)}<p>O total com os adicionais será conferido antes de você escolher o pagamento.</p></fieldset>}
       <p>Nesta etapa você paga somente o sinal de 50%. O restante não será cobrado agora.</p>
       {step === "summary" ? <button className="button-primary" disabled={!ready} onClick={() => setStep("data")}>Continuar para meus dados</button> : <form onSubmit={create} className={styles.form}>
         <label>Nome completo<input name="full_name" required minLength={3} maxLength={200} autoComplete="name" /></label><label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>

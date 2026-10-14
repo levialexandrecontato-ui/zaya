@@ -150,14 +150,12 @@ try{
   const row=await makeBooking(58),document={code:row.booking.code,method:'pix',request_id:randomUUID(),request_hash:hash},prepared=await command('prepare',document,row.owner);
   const before=await command('get',{code:row.booking.code},row.owner);await command('dispatch_error',{attempt_id:prepared.attempt_id,retry_seconds:5});await offset('8 minutes');const retry=await command('prepare',document,row.owner);assert.equal(retry.busy,true);assert.notEqual(retry.send,true);assert.equal((await command('get',{code:row.booking.code},row.owner)).checkout_expires_at,before.checkout_expires_at);await offset('0 seconds');
  });
- await check('Optional SKU uses current relationship price, separate physical stock and immutable booking snapshot',async()=>{
-  const extraUnit=await id("insert into public.inventory_items(name,internal_code) values('Local extra','LOCAL-EXTRA-01')"),extraCombo=await id("insert into public.combos(name,slug,price_cents) values('Extra local','extra-local',900)");
-  await db.query('insert into public.combo_items(combo_id,inventory_item_id) values($1,$2)',[extraCombo,extraUnit]);const extra=await id("insert into public.products(category_id,combo_id,name,slug,price_cents) values($1,$2,'Extra local','extra-local',900)",[cat,extraCombo]);
-  await db.query('insert into public.product_addons(product_id,addon_product_id,price_override_cents) values($1,$2,301)',[product,extra]);
-  const owner=randomBytes(32).toString('hex'),document={...doc,date:new Date(Date.now()+60*86400000).toISOString().slice(0,10),items:[...doc.items,{product_id:extra,addon_for:product,quantity:1}]};await asRole(db,'anon',{},()=>db.query("select public.commerce_cart($1,$2,$3,$4,'validate')",[key,owner,document.items,document.date]));
-  const result=await command('create',document,owner);assert.equal(result.total_cents,502);assert.equal(result.deposit_cents,251);assert.equal(result.items.find(i=>i.name==='Extra local').price_cents,301);
-  const contract=await one('select c.* from zaya_private.checkout_contracts c join public.bookings b on b.id=c.id where b.public_code=$1',[result.code]);assert.equal(contract.resources.length,2);
-  await denied(()=>db.query("update zaya_private.checkout_contracts set customer_snapshot='{}' where id=$1",[contract.id]),'23514');assert.ok(!JSON.stringify(result).includes(customer.cpf));
+ await check('Closed kit rejects optional SKU and preserves existing contracts without creating a provider Order',async()=>{
+  const before=(await one('select count(*)::int n from zaya_private.checkout_contracts')).n;
+  const owner=randomBytes(32).toString('hex'),document={...doc,date:new Date(Date.now()+60*86400000).toISOString().slice(0,10),items:[...doc.items,{product_id:product,addon_for:product,quantity:1}]};
+  await asRole(db,'anon',{},()=>db.query("select public.commerce_cart($1,$2,$3,$4,'validate')",[key,owner,doc.items,document.date]));
+  await denied(()=>command('create',document,owner),'22023');
+  assert.equal((await one('select count(*)::int n from zaya_private.checkout_contracts')).n,before);
  });
  await mkdir('test-results',{recursive:true});await writeFile('test-results/phase3b-database.json',JSON.stringify({status:'passed',checks},null,2));
 }catch(e){console.error('FAIL local Phase3B DB:',e.code??e.name,e.message);process.exitCode=1;}finally{await db.close();}

@@ -1,9 +1,10 @@
+// Historical visual/optional contracts only; current fixed-kit behavior is tested in test-fixed-catalog.mjs.
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import ts from 'typescript';
 import {createTestDatabase,asRole} from '../tests/backend/database.mjs';
-const db=await createTestDatabase(),results=[];
+const db=await createTestDatabase({through:"20261013170000_component_stock_capacity.sql"}),results=[];
 const one=async(q,p=[]) =>(await db.query(q,p)).rows[0];
 const id=async(q,p=[]) =>(await one(q+' returning id',p)).id;
 const check=async(name,fn)=>{await fn();results.push({name,status:'passed'});console.log('PASS '+name);};
@@ -92,7 +93,7 @@ try{
   assert.equal(dimensionPresets.filter(p=>p.category==='baloes').length,6);let value={category:'baloes',component_type:'arranjo_medio',dimension_source:'preset',width_cm:80,height_cm:140};value=changeComponentType(value,'baloes','arco_grande');assert.equal(value.width_cm,200);assert.equal(value.height_cm,220);value=changeComponentType({...value,dimension_source:'manual',width_cm:87},'baloes','arco_medio');assert.equal(value.width_cm,87);assert.equal(value.height_cm,220);
  });
  await check('Public source has no editor dependency, canvas, drag or technical controls',async()=>{
-  const publicSource=await readFile('src/components/builder/VisualBuilder.tsx','utf8');assert.ok(!/BuilderScene|exportComposition|historyStep|onPointer|Undo2|Redo2|z_index|Wand2|Canvas/.test(publicSource));const route=await readFile('src/app/api/cart/builder/route.ts','utf8');assert.ok(!route.includes('body.layout'));assert.ok(route.includes('builder_selection'));
+  const publicSource=await readFile('src/components/builder/VisualBuilder.tsx','utf8');assert.ok(!/BuilderScene|exportComposition|historyStep|onPointer|Undo2|Redo2|z_index|Wand2|Canvas/.test(publicSource));const route=await readFile('src/app/api/cart/builder/route.ts','utf8');assert.ok(!route.includes('body.layout'));assert.ok(route.includes('410'));assert.ok(!route.includes('builder_selection'));
  });
  await mkdir('test-results',{recursive:true});await writeFile('test-results/interactive-demo-backend.json',JSON.stringify({environment:'Local isolated PostgreSQL, all migrations/RLS',results},null,2));console.log(results.length+' interactive-demo groups passed.');
 }catch(error){console.error('Interactive-demo QA failed: '+(error.code||error.name)+' '+String(error.message).slice(0,200));process.exitCode=1;}finally{await db.close();}

@@ -27,21 +27,7 @@ export async function POST(request: NextRequest) {
       return recoveryResponse({ message: "Fotos atualizadas.", images: photos.data });
     }
     if (action === "addon" || action === "archive_addon") {
-      if (typeof body.product_id !== "string" || !uuidPattern.test(body.product_id)) return invalid();
-      if (action === "archive_addon") {
-        if (!id) return invalid();
-        const { error } = await db.from("product_addons").update({ is_active: false, archived_at: new Date().toISOString() }).eq("id", String(id)).eq("product_id", body.product_id).is("archived_at",null).select("id").single();
-        return error ? failed(error.code) : recoveryResponse({ message: "Adicional removido; histórico preservado." });
-      }
-      if (typeof body.addon_product_id !== "string" || !uuidPattern.test(body.addon_product_id) || body.addon_product_id === body.product_id || typeof body.is_active !== "boolean" || !integer(body.sort_order,100000) || (body.price_override_cents !== null && !integer(body.price_override_cents,1000000000000))) return invalid();
-      const document = { product_id: body.product_id, addon_product_id: body.addon_product_id, price_override_cents: body.price_override_cents === null ? null : Number(body.price_override_cents), is_active: body.is_active, sort_order: Number(body.sort_order), archived_at: null };
-      // Re-adding an archived pair restores that association; it never repoints its UUID.
-      const existing = id ? null : await db.from("product_addons").select("id").eq("product_id",body.product_id).eq("addon_product_id",body.addon_product_id).maybeSingle();
-      if (existing?.error) return failed(existing.error.code);
-      const targetId = id ? String(id) : existing?.data?.id;
-      const query = targetId ? db.from("product_addons").update(document).eq("id",targetId).eq("product_id",body.product_id) : db.from("product_addons").insert(document);
-      const { data,error } = await query.select("*").single();
-      return error ? failed(error.code) : recoveryResponse({ message: "Adicional salvo.", addon: data });
+      return recoveryResponse({message:"Adicionais não fazem parte do catálogo atual."},410);
     }
     if (action === "category" || action === "product") {
       if (!text(body.name,1,200) || !text(body.slug,1,160) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(body.slug)) || !text(body.description ?? "",0,5000) || !integer(body.sort_order,100000) || typeof body.is_active !== "boolean") return invalid();
@@ -50,10 +36,13 @@ export async function POST(request: NextRequest) {
         const query = id ? db.from("categories").update(document).eq("id",String(id)) : db.from("categories").insert(document);
         const { data,error } = await query.select("id").single();if (error) return failed(error.code);return recoveryResponse({ id: data.id,message: "Categoria salva." });
       }
-      if (typeof body.category_id !== "string" || !uuidPattern.test(body.category_id) || !integer(body.price_cents,1000000000000) || typeof body.is_featured !== "boolean" || !Array.isArray(body.resources) || body.resources.length > 50 || body.resources.some(r => typeof r !== "string" || !uuidPattern.test(r)) || new Set(body.resources).size !== body.resources.length) return invalid();
-      if(id&&body.is_active){const bound=await db.from("product_builder_components").select("id").eq("product_id",String(id)).is("archived_at",null).limit(1);if(bound.error)return failed();if(bound.data.length){const ready=await db.rpc("builder_ready",{p_product:String(id)});if(ready.error||!ready.data)return recoveryResponse({message:"Configure o estoque e salve a demonstração antes de publicar esta decoração. Você pode salvar como rascunho."},400);}}
-      const { data,error } = await db.rpc("admin_save_product",{ p_product: id ? String(id) : undefined,p_document: { ...document,category_id: body.category_id,price_cents: Number(body.price_cents),is_featured: body.is_featured } as Json,p_resources: body.resources });
-      if (error) return failed(error.code);return recoveryResponse({ id: data,message: "Decoração e componentes salvos." });
+      if (typeof body.category_id !== "string" || !uuidPattern.test(body.category_id) || (body.price_cents!==null&&!integer(body.price_cents,1000000000000)) || typeof body.is_featured !== "boolean" || !Array.isArray(body.resources) || body.resources.length > 50 || body.resources.some(r => typeof r !== "string" || !uuidPattern.test(r)) || new Set(body.resources).size !== body.resources.length) return invalid();
+      if(body.is_active&&(body.price_cents===null||Number(body.price_cents)<=0))return recoveryResponse({message:"Defina o preço da locação antes de publicar esta decoração."},400);
+      if(!Array.isArray(body.composition)||body.composition.length>30||body.composition.some(row=>!row||typeof row!=="object"||Array.isArray(row)||Object.keys(row).some(key=>!['component_id','quantity_used'].includes(key))||typeof row.component_id!=="string"||!uuidPattern.test(row.component_id)||!integer(row.quantity_used,100)||row.quantity_used<1)||new Set(body.composition.map(row=>row.component_id)).size!==body.composition.length)return invalid();
+      const { data,error } = await db.rpc("admin_save_product",{ p_product: id ? String(id) : undefined,p_document: { ...document,category_id: body.category_id,price_cents: body.price_cents,is_featured: body.is_featured,composition:body.composition } as Json,p_resources: body.resources });
+      if(error?.message==='RENTAL_PRICE_REQUIRED')return recoveryResponse({message:"Defina o preço da locação antes de publicar esta decoração."},400);
+      if(error?.message==='COMPOSITION_INCOMPLETE')return recoveryResponse({message:"Confira os componentes e seu estoque antes de publicar. Você pode salvar como rascunho."},400);
+      if (error) return failed(error.code);return recoveryResponse({ id: data,message: "Decoração e composição salvas." });
     }
     if (action === "inventory") {
       if (!text(body.name,1,200) || !text(body.internal_code,1,100) || !["available","maintenance","broken","retired"].includes(String(body.status)) || typeof body.is_active !== "boolean" || !text(body.notes ?? "",0,2000)) return invalid();

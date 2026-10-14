@@ -1,17 +1,9 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import type { CardArtifact, CustomerInput } from "./types";
-import { readCart, uuidPattern } from "../commerce/validation";
+import { readCart } from "../commerce/validation";
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 export function readCheckoutItems(value: unknown) {
-  const parsed = readCart(value);
-  if (!parsed || !Array.isArray(value)) return null;
-  const result: (typeof parsed[number] & { addon_for?: string })[] = [];
-  for (let i = 0; i < parsed.length; i++) {
-    const source: unknown = value[i];
-    if (!object(source) || Object.keys(source).some(k => !["product_id", "quantity", "builder_draft_id", "addon_for"].includes(k)) || (source.addon_for !== undefined && (typeof source.addon_for !== "string" || !uuidPattern.test(source.addon_for)))) return null;
-    result.push({ ...parsed[i], ...(typeof source.addon_for === "string" ? { addon_for: source.addon_for } : {}) });
-  }
-  return result;
+  return readCart(value);
 }
 export function validCpf(value: string) {
   if (!/^\d{11}$/.test(value) || /^(\d)\1{10}$/.test(value)) return false;

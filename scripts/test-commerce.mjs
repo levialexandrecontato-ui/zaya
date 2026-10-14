@@ -24,7 +24,8 @@ try {
   await check('Unconfigured interval fails closed without inventing duration',async()=>assert.equal((await call(items)).items[0].status,'PERIOD_NOT_CONFIGURED'));
   await db.exec("update public.booking_settings set pickup_day_offset=0,pickup_time='09:00',return_day_offset=1,return_time='09:00'");
   await check('Free kit uses database price and server-calculated 50% deposit',async()=>{
-    const result=await call([{...items[0],price:1,available:true}]);assert.equal(result.status,'AVAILABLE');assert.equal(result.total_cents,20000);assert.equal(result.deposit_cents,10000);assert.equal(result.balance_cents,10000);
+    await denied(()=>call([{...items[0],price:1,available:true}]),'22023');
+    const result=await call(items);assert.equal(result.status,'AVAILABLE');assert.equal(result.total_cents,20000);assert.equal(result.deposit_cents,10000);assert.equal(result.balance_cents,10000);
   });
   await check('Invalid date and quantity are rejected authoritatively',async()=>{
     assert.equal((await call(items,'2000-01-01')).items[0].status,'INVALID_DATE');

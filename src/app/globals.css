@@ -216,6 +216,10 @@ svg { flex-shrink: 0; stroke-width: 1.75; }
 .rental-copy h1 { font-size:clamp(38px,5vw,64px); line-height:1.06; overflow-wrap:anywhere; }
 .rental-copy h2 { font-size:28px; }
 .rental-copy ul { padding-left:22px; }
+.rental-included { border:1px solid var(--cream); border-radius:16px; padding:4px 16px; }
+.rental-included summary { cursor:pointer; font-weight:600; padding:14px 0; min-height:48px; }
+.rental-included summary:focus-visible { outline:2px solid var(--primary); outline-offset:4px; }
+.rental-included ul { margin:0 0 16px; line-height:1.8; overflow-wrap:anywhere; }
 .rental-action { display:grid; gap:12px; border-top:1px solid var(--cream); padding-top:20px; }
 .rental-action small { color:var(--muted); line-height:1.6; }
 .admin-editor { background:#faf8f5; }

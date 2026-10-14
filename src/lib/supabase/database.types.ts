@@ -1231,7 +1231,7 @@ export type Database = {
           is_active: boolean
           is_featured: boolean
           name: string
-          price_cents: number
+          price_cents: number | null
           slug: string
           sort_order: number
           updated_at: string
@@ -1246,7 +1246,7 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           name: string
-          price_cents: number
+          price_cents?: number | null
           slug: string
           sort_order?: number
           updated_at?: string
@@ -1261,7 +1261,7 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           name?: string
-          price_cents?: number
+          price_cents?: number | null
           slug?: string
           sort_order?: number
           updated_at?: string

@@ -1,3 +1,4 @@
+// Historical visual/optional contracts only; current fixed-kit behavior is tested in test-fixed-catalog.mjs.
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -5,7 +6,7 @@ import {createTestDatabase,asRole} from '../tests/backend/database.mjs';
 import {parseStockQuantity} from '../src/lib/builder/stock.ts';
 let db;const checks=[];
 try{
- db=await createTestDatabase();const one=async(sql,p=[]) => (await db.query(sql,p)).rows[0],id=async(sql,p=[]) => (await one(sql+' returning id',p)).id;
+ db=await createTestDatabase({through:"20261013170000_component_stock_capacity.sql"});const one=async(sql,p=[]) => (await db.query(sql,p)).rows[0],id=async(sql,p=[]) => (await one(sql+' returning id',p)).id;
  const uid=await id('insert into auth.users(id) values(gen_random_uuid())'),sid=await id('insert into auth.sessions(id,user_id) values(gen_random_uuid(),$1)',[uid]);await db.query('insert into zaya_private.admin_memberships(user_id) values($1)',[uid]);
  const admin=fn=>asRole(db,'authenticated',{sub:uid,session_id:sid},fn),check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS '+name);},denied=(fn,codes=['22023'])=>assert.rejects(fn,e=>codes.includes(e.code));
  const create=async(title,kind='rental')=>(await admin(()=>one('select public.admin_component_details($1::jsonb) as id',[{title,category:'mesas',height_cm:60,inventory_kind:kind,price_cents:kind==='visual'?0:4000}]))).id;

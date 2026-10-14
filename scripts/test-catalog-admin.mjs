@@ -79,7 +79,7 @@ try {
   assert.equal((await one('select count(*)::int n from public.combo_items where combo_id=$1 and archived_at is null',[base.combo])).n,1);
  });
  await check('Addon needs own composition, forbids cycles/self and identity changes',async()=>{
-  const bare=await id("insert into public.products(name,slug,category_id,price_cents) values('Bare','bare',$1,500)",[cat]);
+  const bare=await id("insert into public.products(name,slug,category_id,price_cents,is_active) values('Bare','bare',$1,500,false)",[cat]);
   await denied(()=>authorized(()=>db.query('insert into public.product_addons(product_id,addon_product_id) values($1,$2)',[base.product,bare])),'22023');
   await denied(()=>authorized(()=>db.query('insert into public.product_addons(product_id,addon_product_id) values($1,$2)',[extra.product,base.product])),'23514');
   await denied(()=>authorized(()=>db.query('insert into public.product_addons(product_id,addon_product_id) values($1,$1)',[base.product])),'23514');

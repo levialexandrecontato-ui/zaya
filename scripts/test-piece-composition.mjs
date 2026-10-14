@@ -1,8 +1,9 @@
+// Historical visual/optional contracts only; current fixed-kit behavior is tested in test-fixed-catalog.mjs.
 import assert from 'node:assert/strict';import {randomBytes,randomUUID} from 'node:crypto';import {mkdir,writeFile} from 'node:fs/promises';
 import {createTestDatabase,asRole} from '../tests/backend/database.mjs';
 let db;const checks=[];
 try{
- db=await createTestDatabase();const one=async(q,p=[])=> (await db.query(q,p)).rows[0];const id=async(q,p=[])=> (await one(q+' returning id',p)).id;
+ db=await createTestDatabase({through:"20261013170000_component_stock_capacity.sql"});const one=async(q,p=[])=> (await db.query(q,p)).rows[0];const id=async(q,p=[])=> (await one(q+' returning id',p)).id;
  const uid=await id('insert into auth.users(id) values(gen_random_uuid())'),sid=await id('insert into auth.sessions(id,user_id) values(gen_random_uuid(),$1)',[uid]);await db.query('insert into zaya_private.admin_memberships(user_id) values($1)',[uid]);
  const admin=fn=>asRole(db,'authenticated',{sub:uid,session_id:sid},fn),denied=(fn,code='22023')=>assert.rejects(fn,e=>e.code===code);
  const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS '+name);};
