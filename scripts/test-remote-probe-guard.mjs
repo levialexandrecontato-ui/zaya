@@ -9,6 +9,8 @@ for(const sql of [
  'begin; select 1; rollback;',
  'begin read only; update public.builder_components set inventory_kind=\'visual\'; rollback;',
  'begin read only; select public.admin_product_composition(gen_random_uuid(),\'{}\',true); rollback;',
+ 'begin read only; select public.admin_component_stock(gen_random_uuid(),2,true,0); rollback;',
+ 'begin read only; select public.admin_component_save(\'{}\',2,true,0); rollback;',
  'begin read only; create temporary table x(id int); rollback;',
  'begin read only; commit; rollback;',
  'begin read only; set transaction read write; rollback;',

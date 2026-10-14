@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import type { CommerceAdminData } from "@/lib/admin/commerce-data";
 import { ProductPhotos, type ProductPhotosHandle } from "./ProductPhotos";
 import { ProductAddons, parseCatalogPrice, type ProductAddonsHandle } from "./ProductAddons";
@@ -27,8 +26,8 @@ export function ProductEditor({ data,initialId,onBusy,onSaved,onClose }: {
     try {
       const price=parseCatalogPrice(get("price"));if (price===null) throw new Error("Informe um preço válido com até duas casas decimais.");
       const submitter=event.nativeEvent instanceof SubmitEvent?event.nativeEvent.submitter:null;
-      const draft=submitter instanceof HTMLButtonElement&&submitter.name==="draft"||!form.has("is_active"),base=form.getAll("resources").map(String);
-      if (!base.length&&!builder.current?.hasComponents()&&!draft) throw new Error("Selecione uma peça real de estoque ou salve como rascunho.");
+      const draft=submitter instanceof HTMLButtonElement&&submitter.name==="draft"||!form.has("is_active"),base=selected;
+      if (!base.length&&!builder.current?.hasComponents()&&!draft) throw new Error("Configure a composição com componentes ativos ou salve como rascunho.");
       if(productId)await builder.current?.save(productId,base,draft);
       const result=await catalogRequest({ action:"product",id:productId||null,name:get("name"),slug:get("slug"),description:get("description"),category_id:get("category_id"),price_cents:price,sort_order:Number(get("sort_order")),is_active:!draft&&(!builder.current?.hasComponents()||!!productId),is_featured:form.has("is_featured"),resources:base });
       // Retain the created ID after partial failure so retry cannot create duplicate SKUs.
@@ -50,12 +49,7 @@ export function ProductEditor({ data,initialId,onBusy,onSaved,onClose }: {
       <label>Preço total da locação (R$)<input name="price" inputMode="decimal" required defaultValue={initial?(initial.price_cents/100).toFixed(2):""}/></label>
     </fieldset></details>
     <ProductPhotos ref={photos} initial={data.images.filter(i=>i.product_id===initialId)} productId={productId} disabled={saving} onBusy={photoOperation}/>
-    <ProductDemo ref={demo} data={data} productId={productId} disabled={busy} onBusy={photoOperation} ensureBindings={async id=>{const base=formRef.current?new FormData(formRef.current).getAll("resources").map(String):undefined;await builder.current?.save(id,base);}}><ProductBuilderBindings ref={builder} data={data} productId={productId} disabled={busy} onStockSaved={result=>demo.current?.stockSaved(result)}/></ProductDemo>
-    <details className={styles.editorGroup}><summary>Disponibilidade</summary><fieldset disabled={busy} className={styles.editorSection}><legend>Itens de estoque usados por este kit</legend>
-      <p>Peças obrigatórias sem componente visual. Os itens incluídos da composição já representam suas próprias unidades; opcionais são considerados apenas quando selecionados.</p>
-      {data.inventory.filter(i=>i.is_active&&i.resource_kind!=="aggregate" || selected.includes(i.id)).map(i=><label className={styles.checkbox} key={i.id}><input disabled={!i.is_active||i.resource_kind==="aggregate"} name="resources" value={i.id} type="checkbox" defaultChecked={selected.includes(i.id)&&i.is_active&&i.resource_kind!=="aggregate"}/>{i.name} · {i.internal_code}{!i.is_active?" (inativo)":""}{i.resource_kind==="aggregate"?" (legado agregado · não alugável)":""}</label>)}
-      {!data.inventory.some(i=>i.is_active) && <p>Cadastre os recursos em <Link href="/admin/estoque">Estoque</Link> primeiro.</p>}
-    </fieldset></details>
+    <ProductDemo ref={demo} data={data} productId={productId} disabled={busy} onBusy={photoOperation} ensureBindings={async id=>{await builder.current?.save(id,selected);}}><ProductBuilderBindings ref={builder} data={data} productId={productId} disabled={busy} onStockSaved={result=>demo.current?.stockSaved(result)}/></ProductDemo>
     <ProductAddons ref={addons} data={data} productId={productId} disabled={busy}/>
     <details className={styles.editorGroup}><summary>Exibição</summary><fieldset disabled={busy} className={styles.editorSection}>
       <label className={styles.checkbox}><input name="is_active" type="checkbox" defaultChecked={initial?.is_active!==false}/>Ativo no catálogo</label>

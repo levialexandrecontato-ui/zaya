@@ -461,7 +461,9 @@ export type Database = {
           price_cents: number
           render_priority: number
           sort_order: number
+          stock_revision: number
           title: string
+          track_stock: boolean | null
           updated_at: string
           width_cm: number
         }
@@ -494,7 +496,9 @@ export type Database = {
           price_cents?: number
           render_priority?: number
           sort_order?: number
+          stock_revision?: number
           title: string
+          track_stock?: boolean | null
           updated_at?: string
           width_cm?: number
         }
@@ -527,7 +531,9 @@ export type Database = {
           price_cents?: number
           render_priority?: number
           sort_order?: number
+          stock_revision?: number
           title?: string
+          track_stock?: boolean | null
           updated_at?: string
           width_cm?: number
         }
@@ -761,6 +767,7 @@ export type Database = {
           notes: string | null
           resource_kind: string
           status: string
+          stock_component_id: string | null
           updated_at: string
         }
         Insert: {
@@ -772,6 +779,7 @@ export type Database = {
           notes?: string | null
           resource_kind?: string
           status?: string
+          stock_component_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -783,9 +791,18 @@ export type Database = {
           notes?: string | null
           resource_kind?: string
           status?: string
+          stock_component_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "inventory_items_stock_component_id_fkey"
+            columns: ["stock_component_id"]
+            isOneToOne: false
+            referencedRelation: "builder_components"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notification_logs: {
         Row: {
@@ -1060,6 +1077,7 @@ export type Database = {
           is_required: boolean
           price_override_cents: number | null
           product_id: string
+          quantity_used: number
           sort_order: number
           updated_at: string
         }
@@ -1076,6 +1094,7 @@ export type Database = {
           is_required?: boolean
           price_override_cents?: number | null
           product_id: string
+          quantity_used?: number
           sort_order?: number
           updated_at?: string
         }
@@ -1092,6 +1111,7 @@ export type Database = {
           is_required?: boolean
           price_override_cents?: number | null
           product_id?: string
+          quantity_used?: number
           sort_order?: number
           updated_at?: string
         }
@@ -1367,6 +1387,30 @@ export type Database = {
         Returns: undefined
       }
       admin_checkout_exception: { Args: { p_code: string }; Returns: Json }
+      admin_component_details: {
+        Args: { p_document: Json; p_id?: string }
+        Returns: string
+      }
+      admin_component_save: {
+        Args: {
+          p_controlled: boolean
+          p_document: Json
+          p_id?: string
+          p_quantity: number
+          p_revision: number
+        }
+        Returns: Json
+      }
+      admin_component_stock: {
+        Args: {
+          p_component: string
+          p_controlled: boolean
+          p_quantity: number
+          p_revision: number
+        }
+        Returns: Json
+      }
+      admin_component_stock_levels: { Args: never; Returns: Json }
       admin_composition_check: { Args: { p_product: string }; Returns: Json }
       admin_notification_settings: {
         Args: { p_enabled: boolean; p_phone_1: string; p_phone_2?: string }

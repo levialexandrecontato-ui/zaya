@@ -12,7 +12,7 @@ export function assertReadOnlyRemoteProbe(sql) {
   }
   const code = plain.replace(/'(?:[^']|'')*'/g, "''");
   assert.ok(!/\b(?:insert|update|delete|truncate|create|alter|drop|commit|grant|revoke|copy|call)\b/i.test(code), 'Remote probes cannot contain writes or DDL');
-  assert.ok(!/\b(?:admin_product_(?:composition|demo|builder)|admin_(?:save_product|set_product_components|builder_component|builder_image|notification_settings)|commerce_cart|checkout_command|meta_notification_command)\s*\(/i.test(code), 'Mutating RPCs belong in isolated local fixtures');
+  assert.ok(!/\b(?:admin_component_(?:stock|details|save)|admin_product_(?:composition|demo|builder)|admin_(?:save_product|set_product_components|builder_component|builder_image|notification_settings)|commerce_cart|checkout_command|meta_notification_command)\s*\(/i.test(code), 'Mutating RPCs belong in isolated local fixtures');
   assert.ok(!/set_config\s*\(\s*'(?:transaction_read_only|default_transaction_read_only)'/i.test(plain), 'READ ONLY cannot be weakened');
   assert.ok(!/\bset\s+(?:(?:local|session)\s+)?(?:transaction|session characteristics as transaction)\s+read\s+write\b/i.test(code), 'READ ONLY cannot be changed to READ WRITE');
   assert.equal((code.match(/\bbegin\s+read\s+only\s*;/gi) || []).length, 1);

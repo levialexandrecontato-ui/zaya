@@ -29,6 +29,10 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
       if(rpc) {
         const operations={
           current_admin_access:['select public.current_admin_access() as value',[]],
+          admin_component_stock_levels:['select public.admin_component_stock_levels() as value',[]],
+          admin_component_details:['select public.admin_component_details($1::jsonb,$2::uuid) as value',[JSON.stringify(body.p_document),body.p_id||null]],
+          admin_component_save:['select public.admin_component_save($1::jsonb,$2::numeric,$3::boolean,$4::integer,$5::uuid) as value',[JSON.stringify(body.p_document),body.p_quantity,body.p_controlled,body.p_revision,body.p_id||null]],
+          admin_component_stock:['select public.admin_component_stock($1::uuid,$2::numeric,$3::boolean,$4::integer) as value',[body.p_component,body.p_quantity,body.p_controlled,body.p_revision]],
           admin_notification_settings:['select public.admin_notification_settings($1,$2,$3) as value',[body.p_enabled,body.p_phone_1??null,body.p_phone_2??null]],
           meta_whatsapp_ingest:['select public.meta_whatsapp_ingest($1,$2::jsonb) as value',[body.p_key,JSON.stringify(body.p_events)]],
           meta_notification_command:['select public.meta_notification_command($1,$2,$3::jsonb) as value',[body.p_key,body.p_action,JSON.stringify(body.p_document)]],
@@ -88,6 +92,6 @@ export function commerceHttp(db,serialize,diagnostics=[]) {
       for(const row of rows)for(const column of columnMetadata.filter(c=>c.data_type==='date'))if(row[column.column_name]!=null){const value=row[column.column_name];row[column.column_name]=(value instanceof Date?value.toISOString():String(value)).slice(0,10);}
       if(single && rows.length!==1) send(406,{code:'PGRST116',message:'Expected one row',details:`The result contains ${rows.length} rows`});else send(request.method==='POST'?201:200,single?rows[0]:rows);
       return true;
-    } catch(error) {diagnostics.push({path:url.pathname,code:error.code||'fixture_error'});const safe=['DUPLICATE_INVENTORY_RESOURCE','MISSING_INVENTORY_RESOURCE','INVALID_INVENTORY_RESOURCE','INCLUDED_NOT_SELECTED','INCLUDED_ADDITIONAL_PRICE','NON_STOCK_RESOURCE','VISUAL_PRICE_NOT_ZERO'];send(error.code==='42501'?403:400,{code:error.code||'fixture_error',message:safe.includes(error.message)?error.message:'Fixture SQL rejected'});return true;}
+    } catch(error) {diagnostics.push({path:url.pathname,code:error.code||'fixture_error'});const safe=['DUPLICATE_INVENTORY_RESOURCE','MISSING_INVENTORY_RESOURCE','INVALID_INVENTORY_RESOURCE','INCLUDED_NOT_SELECTED','INCLUDED_ADDITIONAL_PRICE','NON_STOCK_RESOURCE','VISUAL_PRICE_NOT_ZERO','INVALID_STOCK_QUANTITY','INVALID_COMPONENT_QUANTITY','INSUFFICIENT_COMPONENT_STOCK','STOCK_REVISION_CONFLICT','STOCK_COMMITTED','STOCK_CONTROL_REQUIRED','STOCK_MANAGED_IN_COMPONENTS','RETIRED_UNIT_IMMUTABLE'];send(error.code==='42501'?403:400,{code:error.code||'fixture_error',message:safe.includes(error.message)||/^STOCK_REDUCTION_BLOCKED:\d+$/.test(error.message)?error.message:'Fixture SQL rejected'});return true;}
   };
 }
