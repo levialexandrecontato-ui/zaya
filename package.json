@@ -36,6 +36,7 @@
     "test:phase3a": "node scripts/test-phase3a-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-phase3a-meta.mjs",
     "check:phase3a-ui": "node scripts/check-phase3a-ui.mjs",
     "test:phase3b": "node scripts/test-phase3b-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-phase3b-provider.mjs",
+    "test:mp-webhook": "node --conditions=react-server --experimental-test-module-mocks scripts/test-mp-webhook-observability.mjs",
     "check:phase3b-ui": "node scripts/check-phase3b-ui.mjs"
   },
   "dependencies": {

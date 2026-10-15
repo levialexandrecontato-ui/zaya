@@ -7,14 +7,26 @@ export class MercadoPagoError extends Error {
   constructor(code: string, retryAfter: number | null = null) { super(code); this.code = code; this.retryAfter = retryAfter; }
 }
 export type ProviderOrder = Record<string, unknown>;
+export type OrderGetDiagnostic = { outcome: "attempt" | "transport_failure"; durationMs: number } | { outcome: "response"; durationMs: number; status: number };
+type OrderGetObserver = (event: OrderGetDiagnostic) => void;
 export const orderIdPattern = /^ORD[a-zA-Z0-9]{10,100}$/;
-export function createMercadoPagoClient(options: { accessToken: string; fetcher?: typeof fetch; timeoutMs?: number }) {
+export function createMercadoPagoClient(options: { accessToken: string; fetcher?: typeof fetch; timeoutMs?: number; observeOrderGet?: OrderGetObserver }) {
   if (!options.accessToken) throw new MercadoPagoError("MP_UNAVAILABLE");
   const fetcher = options.fetcher ?? fetch;
   async function call(path: string, init: RequestInit): Promise<ProviderOrder> {
+    const started = performance.now();
+    function observe(event: OrderGetDiagnostic) {
+      if (init.method !== "GET") return;
+      try { options.observeOrderGet?.(event); } catch { /* Diagnostics cannot change provider behavior. */ }
+    }
+    observe({ outcome: "attempt", durationMs: 0 });
     let response: Response;
     try { response = await fetcher(`https://api.mercadopago.com${path}`, { ...init, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(options.timeoutMs ?? 8000), headers: { Authorization: `Bearer ${options.accessToken}`, "Content-Type": "application/json", ...init.headers } }); }
-    catch { throw new MercadoPagoError("MP_NETWORK_UNCERTAIN"); }
+    catch {
+      observe({ outcome: "transport_failure", durationMs: Math.max(0, Math.round(performance.now() - started)) });
+      throw new MercadoPagoError("MP_NETWORK_UNCERTAIN");
+    }
+    observe({ outcome: "response", durationMs: Math.max(0, Math.round(performance.now() - started)), status: response.status });
     if (!response.ok) {
       const raw = response.headers.get("retry-after"), seconds = raw && /^\d+$/.test(raw) ? Math.min(3600, Number(raw)) : null;
       // Never propagate provider response text, payer data or tokens in errors.
@@ -39,4 +51,4 @@ export function createMercadoPagoClient(options: { accessToken: string; fetcher?
     async getOrder(id: string) { if (!orderIdPattern.test(id)) throw new MercadoPagoError("MP_INVALID_ID"); return call(`/v1/orders/${id}`, { method: "GET" }); },
   };
 }
-export function mercadoPagoClient() { return createMercadoPagoClient({ accessToken: process.env.MERCADO_PAGO_ACCESS_TOKEN ?? "" }); }
+export function mercadoPagoClient(observeOrderGet?: OrderGetObserver) { return createMercadoPagoClient({ accessToken: process.env.MERCADO_PAGO_ACCESS_TOKEN ?? "", observeOrderGet }); }
