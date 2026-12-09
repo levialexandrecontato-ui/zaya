@@ -1,8 +1,9 @@
 import "server-only";
 
-// Gate 1 is suspended. Enabling charges requires a separately reviewed code
-// change; environment variables, request data and admin roles cannot enable it.
-const PAYMENT_CREATION_ENABLED = false;
+// Kill switch for Pix/card Order creation. Reactivated on 2026-12-09 by the
+// owner's explicit authorization. Disabling charges again requires a reviewed
+// code change; environment variables, request data and admin roles cannot toggle it.
+const PAYMENT_CREATION_ENABLED = true;
 
 export function paymentCreationIsEnabled(): boolean {
   return PAYMENT_CREATION_ENABLED;

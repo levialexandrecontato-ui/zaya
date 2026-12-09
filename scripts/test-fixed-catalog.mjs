@@ -98,6 +98,6 @@ try{
   const foreign=owner();await cart(p,'validate',foreign,later);
   await denied(()=>asRole(db,'anon',{},()=>db.query("select public.checkout_command($1,$2,'get',$3)",[key,foreign,{code:result.code}])),['42501']);
  });
- await check('Financial containment source unchanged and zero external calls/payments/messages',async()=>{const containment=await readFile('src/lib/checkout/payment-gate.ts','utf8');assert.match(containment,/false|suspended|SUSPENDED/);for(const table of ['payments','payment_attempts','notification_logs'])assert.equal((await one('select count(*)::int n from public.'+table)).n,0);});
+ await check('Payment gate source present and zero external calls/payments/messages',async()=>{const containment=await readFile('src/lib/checkout/payment-gate.ts','utf8');assert.match(containment,/PAYMENT_CREATION_ENABLED/);for(const table of ['payments','payment_attempts','notification_logs'])assert.equal((await one('select count(*)::int n from public.'+table)).n,0);});
  await mkdir('test-results',{recursive:true});await writeFile('test-results/fixed-catalog-local.json',JSON.stringify({status:'passed',checks,groups:checks.length,externalCalls:0,orders:0,charges:0,messages:0,concurrencyLimit:'Local PGlite serializes SQL. Capacity/constraints tested; native two-connection regression requires separately authorized remote rollout.'},null,2));
 }catch(error){console.error('Fixed catalog local suite failed: '+error.code+' '+error.message);process.exitCode=1;}finally{await db?.close();}

@@ -24,6 +24,7 @@ jobs:
       - run: pnpm test:backend
       - run: pnpm test:commerce
       - run: pnpm test:catalog
+      - run: pnpm test:balance
       - run: pnpm test:builder
       - run: pnpm test:interactive-demo
       - run: pnpm build
