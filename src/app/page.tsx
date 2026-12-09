@@ -11,9 +11,12 @@ import { getCatalog } from "@/lib/catalog/data";
 import { AvailabilityCTA } from "@/components/AvailabilityCTA";
 import { PaymentNote } from "@/components/PaymentNote";
 import { CustomerStories } from "@/components/CustomerStories";
+import { Marquee } from "@/components/Marquee";
+import { QuickLinks } from "@/components/QuickLinks";
+import { HeroLogoMotion } from "@/components/HeroLogoMotion";
 
 export const dynamic = "force-dynamic";
 export default async function Home() {
   const catalog = await getCatalog();
-  return <><Header products={catalog.products} /><main id="conteudo"><Hero /><CategorySection categories={catalog.categories} /><FeaturedProducts categories={catalog.categories} products={catalog.products} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={[]} /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /></>;
+  return <><Header products={catalog.products} /><main id="conteudo"><Hero /><Marquee /><QuickLinks /><FeaturedProducts categories={catalog.categories} products={catalog.products} unavailable={catalog.error} /><CategorySection categories={catalog.categories} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={[]} /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><HeroLogoMotion /></>;
 }

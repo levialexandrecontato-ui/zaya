@@ -8,6 +8,8 @@ import { money, type CartQuote } from "@/lib/commerce/types";
 import type { CardArtifact, CheckoutBooking } from "@/lib/checkout/types";
 import { CardPayment } from "./CardPayment";
 import styles from "./checkout.module.css";
+import { Logo } from "@/components/Logo";
+import { whatsappLink } from "@/lib/contact";
 async function request(path: string, body?: object, headers?: Record<string, string>) {
   const response = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", headers: { "Content-Type": "application/json", ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = await response.json(); if (!response.ok) throw new Error(data.message ?? "Não foi possível concluir agora."); return data;
@@ -28,7 +30,7 @@ export function Checkout() {
     catch (failure) { setError(failure instanceof Error ? failure.message : "Confira os dados e tente novamente."); } finally { setBusy(false); }
   }
   const ready = quote && ["AVAILABLE", "HELD"].includes(quote.status);
-  return <main id="conteudo" className={styles.shell}><Link href="/" className={styles.brand}>ZAYA FEST</Link><p className={styles.eyebrow}>Sua festa está quase pronta</p><h1>Reserve sua decoração</h1><ol className={styles.steps} aria-label="Etapas"><li aria-current={step === "summary" ? "step" : undefined}>1. Resumo</li><li aria-current={step === "data" ? "step" : undefined}>2. Dados</li><li>3. Pagamento</li></ol>
+  return <main id="conteudo" className={styles.shell}><Link href="/" className={styles.brand} aria-label="Zaya Fest — Início"><Logo /></Link><p className={styles.eyebrow}>Sua festa está quase pronta</p><h1>Reserve sua decoração</h1><ol className={styles.steps} aria-label="Etapas"><li aria-current={step === "summary" ? "step" : undefined}>1. Resumo</li><li aria-current={step === "data" ? "step" : undefined}>2. Dados</li><li>3. Pagamento</li></ol>
     <section className={styles.panel}>{!items.length || !chosenDate ? <><h2>Comece pelo carrinho</h2><p>Escolha sua decoração e a data da festa.</p><Link href="/#decoracoes" className="button-primary">Ver decorações</Link></> : <>
       <h2>{step === "summary" ? "Confira sua festa" : "Seus dados"}</h2><p>Data da festa: {new Date(`${chosenDate}T12:00:00`).toLocaleDateString("pt-BR")}</p>
       {quote && <><ul className={styles.items}>{quote.items.map(item => <li key={item.product_id}><span>{item.name}</span><strong>{item.price_cents !== null && money(item.price_cents)}</strong></li>)}</ul><BookingSummary booking={{ total_cents: quote.total_cents ?? 0, deposit_cents: quote.deposit_cents ?? 0, balance_cents: quote.balance_cents ?? 0 }} /></>}
@@ -59,10 +61,11 @@ export function BookingPayment({ code }: { code: string }) {
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Tente novamente."); if (card) throw new Error("Verifique o estado do pagamento antes de tentar novamente."); } finally { setBusy(false); }
   }
   const confirmed = booking?.status === "confirmed", received = booking?.payment_status === "paid", failed = booking?.payment_status === "failed";
-  return <main id="conteudo" className={styles.shell}><Link href="/" className={styles.brand}>ZAYA FEST</Link><p className={styles.eyebrow}>Reserva {code}</p><h1>{confirmed ? "Reserva confirmada" : received ? "Pagamento recebido, reserva em análise" : failed ? "Pagamento não aprovado" : booking?.payment_status === "processing" ? "Pagamento em processamento" : "Pague o sinal para reservar"}</h1>
+  return <main id="conteudo" className={styles.shell}><Link href="/" className={styles.brand} aria-label="Zaya Fest — Início"><Logo /></Link><p className={styles.eyebrow}>Reserva {code}</p><h1>{confirmed ? "Reserva confirmada" : received ? "Pagamento recebido, reserva em análise" : failed ? "Pagamento não aprovado" : booking?.payment_status === "processing" ? "Pagamento em processamento" : "Pague o sinal para reservar"}</h1>
     <section className={styles.panel}>{booking ? <><BookingSummary booking={booking} /><p>Nesta etapa será cobrado somente o sinal. O restante não será cobrado agora.</p>
       {booking.exception && <p role="status" className={styles.alert}>Sua reserva precisa de uma conferência da equipe. Aguarde a análise antes de fazer outro pagamento.</p>}
-      {confirmed ? <p role="status">Seu sinal foi confirmado e a decoração está reservada para sua festa.</p> : received ? <p role="status">O pagamento foi registrado. A equipe precisa conferir a disponibilidade antes de confirmar a reserva.</p> : booking.attempt_in_progress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
+      {confirmed || received ? <><p role="status">{confirmed ? "Seu sinal foi confirmado e a decoração está reservada para sua festa." : "O pagamento foi registrado. A equipe precisa conferir a disponibilidade antes de confirmar a reserva."}</p>
+        <a className={styles.whatsapp} href={whatsappLink(`Olá! Minha reserva na Zaya Fest é ${code}. Quero informar o tema, o nome e as personalizações da festa.`)} target="_blank" rel="noopener">Enviar tema e personalização pelo WhatsApp</a></> : booking.attempt_in_progress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
         <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("card")}>Cartão</button></div>
         {method === "pix" ? booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Sinal: <strong>{money(booking.deposit_cents)}</strong></p>
           {/* Provider PNG data is validated server-side, never a remote arbitrary image URL. */}

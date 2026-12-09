@@ -1,5 +1,5 @@
-import Image from "next/image";
+import { LOGO_PATH, LOGO_VIEWBOX } from "./brand-paths";
 
-export function Logo({ light = false }: { light?: boolean }) {
-  return <Image src="/images/logo.png" alt="Zaya Fest" width={1592} height={356} className={`logo${light ? " logo-light" : ""}`} preload unoptimized />;
+export function Logo({ light = false, className = "" }: { light?: boolean; className?: string }) {
+  return <svg className={`logo${light ? " logo-light" : ""}${className ? ` ${className}` : ""}`} viewBox={LOGO_VIEWBOX} role="img" aria-label="Zaya Fest"><path d={LOGO_PATH} /></svg>;
 }

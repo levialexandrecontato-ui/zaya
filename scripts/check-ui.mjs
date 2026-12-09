@@ -28,7 +28,7 @@ try {
     assert.equal(response.status(), 200);
     await page.evaluate(() => document.fonts.ready);
     await page.locator(".section-reveal").first().waitFor({ state: "attached" });
-    await page.locator(".hero-photo img").waitFor();
+    await page.locator(".hero-logo").waitFor();
     await page.evaluate(async () => {
       const images = [...document.images].filter(image => !image.closest("dialog"));
       images.forEach(image => { image.loading = "eager"; });
@@ -58,15 +58,13 @@ try {
         centered: Math.abs((titleBox.left + titleBox.right) / 2 - (hero.left + hero.right) / 2),
         background: getComputedStyle(document.body).backgroundColor,
         headerBackground: getComputedStyle(document.querySelector(".site-header")).backgroundColor,
-        radius: getComputedStyle(document.querySelector(".hero")).borderBottomLeftRadius,
       };
     });
     assert.equal(heroLayout.gap, 0, `Header/hero gap at ${width}`);
     assert.ok(heroLayout.titleLines <= 2.05, `Hero title wraps at ${width}`);
     assert.ok(heroLayout.centered <= 1, `Hero title off-center at ${width}`);
-    assert.equal(heroLayout.background, "rgb(255, 255, 255)");
-    assert.equal(heroLayout.headerBackground, "rgb(247, 235, 216)");
-    assert.ok(parseFloat(heroLayout.radius) >= 48);
+    assert.equal(heroLayout.background, "rgb(255, 246, 233)");
+    assert.equal(heroLayout.headerBackground, "rgba(255, 246, 233, 0.9)");
     if (width === 390) assert.ok(heroLayout.height >= 600 && heroLayout.height <= 720);
     const clippedLabels = await page.locator(".category-label").evaluateAll(items => items.filter(element => element.scrollWidth > element.clientWidth).map(element => element.textContent));
     assert.deepEqual(clippedLabels, [], `Category labels clipped at ${width}`);
@@ -80,7 +78,7 @@ try {
       assert.deepEqual(smallTargets, [], `Small touch targets at ${width}`);
     }
     if (width <= 430) {
-      assert.ok(await page.locator(".hero-photo").evaluate(element => element.getBoundingClientRect().top < innerHeight), `Hero photo below first viewport at ${width}`);
+      assert.ok(await page.locator(".hero-logo").evaluate(element => element.getBoundingClientRect().top < innerHeight), `Hero logo below first viewport at ${width}`);
       assert.ok(await page.locator(".hero-cta").evaluate(element => element.getBoundingClientRect().bottom < innerHeight));
       await page.getByRole("button", { name: "Abrir menu" }).click();
       await page.waitForFunction(() => Number(getComputedStyle(document.querySelector(".mobile-menu-panel")).opacity) === 1);
