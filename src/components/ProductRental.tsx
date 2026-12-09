@@ -1,27 +1,60 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ProductGallery } from "./ProductGallery";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, PartyPopper, ShoppingBag, Wallet } from "lucide-react";
 import type { Product } from "@/types/catalog";
 import { usePartyDate } from "./PartyDateProvider";
 import { useCart } from "./CartProvider";
 import { DateSelector } from "./DateSelector";
+import { Logo } from "./Logo";
 import { itemMessages, money, type CartQuote } from "@/lib/commerce/types";
-// Sem limite de locações: o cliente só informa a data. A consulta silenciosa
-// serve apenas para mostrar o sinal e barrar datas inválidas (ex.: antecedência).
-export function ProductRental({ product,category,components }: { product: Product;category: string;components: {name:string;quantity:number}[] }) {
-  const { chosenDate } = usePartyDate();const { check,addItem } = useCart();
-  const [quote,setQuote] = useState<{ date: string; value: CartQuote } | null>(null);
+import { itemCount } from "@/lib/catalog/tags";
+
+// Página do kit no estilo da referência: palco colorido com o nome gigante ao
+// fundo, foto por cima, título condensado, dois quadros e botão flutuante.
+// Sem limite de locações: só a data da festa é pedida (consulta silenciosa
+// apenas para o sinal e para barrar datas inválidas).
+export function ProductRental({ product, category, components }: { product: Product; category: string; components: { name: string; quantity: number }[] }) {
+  const { chosenDate } = usePartyDate(); const { check, addItem, items, openCart } = useCart();
+  const [quote, setQuote] = useState<{ date: string; value: CartQuote } | null>(null);
+  const [photo, setPhoto] = useState(0);
   useEffect(() => {
     if (!chosenDate) return;
     let disposed = false;
-    check([{ product_id: product.id,quantity: 1 }],"inspect").then(value => { if (!disposed) setQuote({ date: chosenDate,value }); },() => {});
+    check([{ product_id: product.id, quantity: 1 }], "inspect").then(value => { if (!disposed) setQuote({ date: chosenDate, value }); }, () => {});
     return () => { disposed = true; };
-  },[chosenDate,check,product.id]);
-  const current = quote?.date===chosenDate ? quote.value : null;
+  }, [chosenDate, check, product.id]);
+  const current = quote?.date === chosenDate ? quote.value : null;
   const status = current?.items[0]?.status;
-  const blocked = !!status && status!=="AVAILABLE";
-  return <div className="rental-layout"><ProductGallery photos={product.photos}/>
-    <section className="rental-copy"><p className="eyebrow">{category}</p><h1>{product.name}</h1><p className="product-price">{money(current?.items[0]?.price_cents ?? Math.round(product.price*100))}</p><p>Valor total da locação</p><p>Reserve pagando {current?.deposit_percentage != null ? `${current.deposit_percentage}% de sinal` : "só o sinal"}; o restante fica para depois.</p><p>{product.description}</p>{components.length>0 && <details className="rental-included"><summary>O que está incluso</summary><ul>{components.map((component,index) => <li key={`${component.name}-${index}`}>{component.quantity} × {component.name}</li>)}</ul></details>}
-      <div className="rental-action"><DateSelector/>{blocked && status && <p role="alert" className="commerce-message">{itemMessages[status]}</p>}<button className="button-primary" disabled={!chosenDate || blocked} onClick={() => addItem(product.id)}>Adicionar ao carrinho</button>{!chosenDate && <small>Informe a data da festa para adicionar ao carrinho.</small>}</div>
-    </section></div>;
+  const blocked = !!status && status !== "AVAILABLE";
+  const price = current?.items[0]?.price_cents ?? Math.round(product.price * 100);
+  const percent = current?.deposit_percentage ?? 50;
+  const count = itemCount(components);
+  const inCart = items.reduce((n, i) => n + i.quantity, 0);
+  const shown = product.photos[photo] ?? product.photos[0];
+  return <div className="pdp">
+    <div className="pdp-stage">
+      <div className="pdp-ghost" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <span key={i}>{product.name}</span>)}</div>
+      <Link className="pdp-round pdp-back" href="/#decoracoes" aria-label="Voltar às decorações"><ArrowLeft size={22} /></Link>
+      <button type="button" className="pdp-round pdp-cart" aria-label={`Abrir carrinho${inCart ? `, ${inCart} itens` : ""}`} onClick={openCart}><ShoppingBag size={20} />{inCart > 0 && <span className="cart-badge">{inCart}</span>}</button>
+      <div className="pdp-photo">{shown ? <Image src={shown.src} alt={shown.altText} fill priority sizes="(max-width: 767px) 78vw, 420px" /> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={64} /></span>}</div>
+      {product.photos.length > 1 && <div className="pdp-thumbs">{product.photos.map((p, i) => <button key={p.id} type="button" aria-label={`Foto ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)} />)}</div>}
+    </div>
+    <section className="pdp-body container">
+      <p className="pdp-brand"><Logo className="pdp-brand-logo" /><span>{category}</span></p>
+      <div className="pdp-head">
+        <div><h1 className="display">{product.name}</h1><p className="pdp-sub">{count > 1 ? `${count} itens · ` : ""}locação para a sua festa</p></div>
+        <div className="pdp-price"><strong>{money(price)}</strong><small>sinal {money(Math.round(price * percent / 100))}</small></div>
+      </div>
+      <div className="pdp-tiles">
+        <div className="pdp-tile"><span className="pdp-tile-label"><Wallet size={16} /> Sinal de {percent}%</span><strong>{money(Math.round(price * percent / 100))}</strong></div>
+        <DateSelector tile id="pdp-date" />
+      </div>
+      {blocked && status && <p role="alert" className="commerce-message">{itemMessages[status]}</p>}
+      <p className="pdp-description">{product.description}</p>
+      {components.length > 0 && <><h2 className="pdp-section-title">O que vem no kit</h2><ul className="pdp-included">{components.map((c, i) => <li key={`${c.name}-${i}`}><span>{c.quantity}×</span>{c.name}</li>)}</ul></>}
+    </section>
+    <div className="pdp-cta-bar"><button type="button" className="pdp-cta" disabled={blocked} onClick={() => chosenDate ? addItem(product.id) : document.getElementById("pdp-date")?.click()}>{chosenDate ? "Adicionar ao carrinho" : "Escolher a data"}</button></div>
+  </div>;
 }

@@ -31,3 +31,14 @@ export const getCatalog = cache(async (): Promise<{ categories: Category[]; prod
     };
   } catch { return { categories: [], products: [], error: true }; }
 });
+// O que vem em cada kit (nomes e quantidades públicos), em paralelo para a vitrine.
+export async function getCatalogComponents(products: { id: string }[]): Promise<Record<string, { name: string; quantity: number }[]>> {
+  const db = publicSupabase();
+  const rows = await Promise.all(products.map(async product => {
+    try {
+      const { data } = await db.rpc("catalog_components", { p_product: product.id });
+      return [product.id, Array.isArray(data) ? data.flatMap(item => item && typeof item === "object" && !Array.isArray(item) && typeof item.name === "string" ? [{ name: item.name, quantity: typeof item.quantity === "number" ? item.quantity : 1 }] : []) : []] as const;
+    } catch { return [product.id, []] as const; }
+  }));
+  return Object.fromEntries(rows);
+}
