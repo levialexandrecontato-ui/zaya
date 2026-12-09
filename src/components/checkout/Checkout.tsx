@@ -46,11 +46,37 @@ export function Checkout() {
     </>}{error && <p className={styles.alert} role="alert">{error}</p>}{quote && !ready && <p role="status">A decoração precisa ser revisada no carrinho antes de reservar.</p>}</section><Link href="/" className={styles.back}>Voltar ao site</Link>
   </main>;
 }
+// Enquanto o Pix (ou um pagamento) está em andamento, consulta sozinho a cada 2 s
+// (pausa com a aba escondida e para em 30 min); o botão continua como reserva.
+function usePaymentPolling(active: boolean, tick: (count: number) => Promise<void>) {
+  const tickRef = useRef(tick);
+  useEffect(() => { tickRef.current = tick; });
+  useEffect(() => {
+    if (!active) return;
+    let count = 0, running = false;
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (running || document.visibilityState !== "visible" || Date.now() - started > 30 * 60_000) return;
+      running = true; count += 1;
+      void tickRef.current(count).finally(() => { running = false; });
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [active]);
+}
+const keepPix = (next: CheckoutBooking, previous: CheckoutBooking | null, settled: boolean): CheckoutBooking => ({ ...next, pix: settled ? null : next.pix ?? previous?.pix ?? null });
 export function BookingPayment({ code }: { code: string }) {
   const [booking, setBooking] = useState<CheckoutBooking | null>(null), [method, setMethod] = useState<"pix" | "card">("pix"), [cardOpened, setCardOpened] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const attempts = useRef<Record<string, string>>({});
   useEffect(() => { let disposed = false; void request(`/api/cart/bookings/${code}`).then(async value => { if (!disposed) { setBooking(value); if (value.attempt_in_progress) { const live = await request(`/api/cart/bookings/${code}`, {}); if (!disposed) setBooking(live); } } }).catch(failure => { if (!disposed) setError(failure.message); }); return () => { disposed = true; }; }, [code]);
   async function refresh() { setBusy(true); setError(""); try { setBooking(await request(`/api/cart/bookings/${code}`, {})); } catch (failure) { setError(failure instanceof Error ? failure.message : "Tente novamente."); } finally { setBusy(false); } }
+  const waiting = !!booking && !["paid", "failed"].includes(booking.payment_status) && (!!booking.pix || booking.attempt_in_progress);
+  // Leitura leve (o webhook atualiza o banco) a cada 2 s; consulta o Mercado Pago a cada 10 s.
+  usePaymentPolling(waiting, async count => {
+    try {
+      const value: CheckoutBooking = count % 5 === 0 ? await request(`/api/cart/bookings/${code}`, {}) : await request(`/api/cart/bookings/${code}`);
+      setBooking(previous => keepPix(value, previous, value.payment_status === "paid" || value.payment_status === "failed"));
+    } catch { /* tenta de novo no próximo ciclo */ }
+  });
   async function pay(card?: CardArtifact) {
     if (!booking || busy) return; setBusy(true); setError("");
     const kind = card ? "card" : "pix", storageKey = `zaya-deposit-${code}-${kind}`;
@@ -77,7 +103,7 @@ export function BookingPayment({ code }: { code: string }) {
         </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.deposit_cents)}`}</button>)}
         {/* O formulário do cartão fica montado (só escondido) ao voltar para o Pix: desmontar o Brick do Mercado Pago no meio da troca derrubava a página. */}
         {cardOpened && <div hidden={method !== "card"}><CardPaymentBoundary><CardPayment deposit={booking.deposit_cents} submit={pay} /></CardPaymentBoundary></div>}
-      </>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && <p role="status">Consultando sua reserva…</p>}
+      </>}{waiting && <p className={styles.polling} role="status"><span aria-hidden="true" />Aguardando a confirmação automática…</p>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && <p role="status">Consultando sua reserva…</p>}
       {error && <p role="alert" className={styles.alert}>{error}</p>}</section><p className={styles.back}>O estado exibido é consultado no servidor. Mantenha este navegador para acompanhar sua reserva.</p><Link href="/" className={styles.back}>Voltar ao site</Link>
   </main>;
 }
@@ -94,6 +120,13 @@ export function BalancePayment({ code, token: rawToken }: { code: string; token:
     return () => { disposed = true; };
   }, [code, token]);
   async function refresh() { if (!token) return; setBusy(true); setError(""); try { setBooking(await request(`/api/reserva/${code}/restante`, { balance_token: token })); } catch (failure) { setError(failure instanceof Error ? failure.message : "Tente novamente."); } finally { setBusy(false); } }
+  const waiting = !!booking && !!token && !["paid", "failed"].includes(booking.balance_payment_status ?? "") && (!!booking.pix || !!booking.balance_attempt_in_progress);
+  usePaymentPolling(waiting, async () => {
+    try {
+      const value: CheckoutBooking = await request(`/api/reserva/${code}/restante`, { balance_token: token });
+      setBooking(previous => keepPix(value, previous, value.balance_payment_status === "paid" || value.balance_payment_status === "failed"));
+    } catch { /* tenta de novo no próximo ciclo */ }
+  });
   async function pay(card?: CardArtifact) {
     if (!booking || !token || busy) return; setBusy(true); setError("");
     const kind = card ? "card" : "pix", storageKey = `zaya-balance-${code}-${kind}`;
@@ -119,7 +152,7 @@ export function BalancePayment({ code, token: rawToken }: { code: string; token:
         </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.balance_cents)}`}</button>)}
         {/* O formulário do cartão fica montado (só escondido) ao voltar para o Pix: desmontar o Brick do Mercado Pago no meio da troca derrubava a página. */}
         {cardOpened && <div hidden={method !== "card"}><CardPaymentBoundary><CardPayment deposit={booking.balance_cents} submit={pay} /></CardPaymentBoundary></div>}
-      </>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && token && <p role="status">Consultando sua reserva…</p>}
+      </>}{waiting && <p className={styles.polling} role="status"><span aria-hidden="true" />Aguardando a confirmação automática…</p>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && token && <p role="status">Consultando sua reserva…</p>}
       {!token && <p role="alert" className={styles.alert}>Link de pagamento inválido. Use o link recebido na confirmação da reserva.</p>}
       {error && <p role="alert" className={styles.alert}>{error}</p>}</section><Link href="/" className={styles.back}>Voltar ao site</Link>
   </main>;
