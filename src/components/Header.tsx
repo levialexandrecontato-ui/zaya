@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Search, ShoppingBag } from "lucide-react";
+import { ArrowRight, House, PartyPopper, Search, ShoppingBag, UserRound } from "lucide-react";
 import { Logo } from "./Logo";
 import { DateSelector } from "./DateSelector";
 import { Dialog } from "./Dialog";
@@ -20,7 +20,7 @@ export function MobileMenu({ close }: { close: () => void }) {
   </nav>;
 }
 
-export function Header({ products = [] }: { products?: Product[] }) {
+export function Header({ products = [], dock = false }: { products?: Product[]; dock?: boolean }) {
   const cart = useCart();
   const [menu, setMenu] = useState(false);
   const [menuPresent, setMenuPresent] = useState(false);
@@ -92,7 +92,8 @@ export function Header({ products = [] }: { products?: Product[] }) {
     actionTimer.current = setTimeout(action, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
   };
   const matches = products.filter(product => product.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
-  return <header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
+  const count = cart.items.reduce((n,i) => n+i.quantity,0);
+  return <><header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
     <div className="container header-inner">
       <Link className="brand-link" href="/#inicio" aria-label="Zaya Fest — Início"><Logo /></Link>
       <nav className="desktop-navigation" aria-label="Menu principal">{navigation.map(([name, href], index) => <a className={index === 0 ? "active" : ""} href={href} key={href}>{name}</a>)}</nav>
@@ -102,7 +103,8 @@ export function Header({ products = [] }: { products?: Product[] }) {
         <button className="icon-button cart-button" aria-label={`Abrir carrinho${cart.items.length ? `, ${cart.items.reduce((n,i) => n+i.quantity,0)} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{cart.items.length>0 && <span className="cart-badge">{cart.items.reduce((n,i) => n+i.quantity,0)}</span>}</button>
         <button className="button-primary reservation-button" onClick={() => setReservation(true)}>Minha reserva</button>
       </div>
-      <button className="icon-button cart-button mobile-cart" aria-label={`Abrir carrinho${cart.items.length ? `, ${cart.items.reduce((n,i) => n+i.quantity,0)} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{cart.items.length>0 && <span className="cart-badge">{cart.items.reduce((n,i) => n+i.quantity,0)}</span>}</button>
+      {dock ? <Link className="icon-button mobile-account" href="/minha-conta" aria-label="Minha conta"><UserRound size={21}/></Link>
+        : <button className="icon-button cart-button mobile-cart" aria-label={`Abrir carrinho${count ? `, ${count} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{count>0 && <span className="cart-badge">{count}</span>}</button>}
       <button ref={menuButton} className="icon-button menu-toggle" aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => menu ? closeMenu() : openMenu()}><span className="hamburger" aria-hidden="true"><span /><span /><span /></span></button>
     </div>
     <div className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
@@ -121,5 +123,15 @@ export function Header({ products = [] }: { products?: Product[] }) {
       <p>As reservas pelo site estarão disponíveis em breve. Por enquanto, encontre a decoração que combina com seu momento.</p>
       <a className="button-primary" href="#decoracoes" onClick={() => setReservation(false)}>Explorar decorações <ArrowRight size={19} /></a>
     </Dialog>
-  </header>;
+  </header>
+  {/* Barra flutuante da referência (só no celular, na página inicial). */}
+  {dock && <nav className="dock" aria-label="Atalhos">
+    <div className="dock-pill glass">
+      <a href="#inicio" className="dock-item" data-active="true" aria-label="Início"><House size={21}/></a>
+      <a href="#decoracoes" className="dock-item" aria-label="Decorações"><PartyPopper size={21}/></a>
+      <button type="button" className="dock-item" aria-label={`Abrir carrinho${count ? `, ${count} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{count>0 && <span className="cart-badge">{count}</span>}</button>
+    </div>
+    <button type="button" className="dock-search glass" aria-label="Buscar decorações" onClick={() => setSearch(true)}><Search size={21}/></button>
+  </nav>}
+  </>;
 }

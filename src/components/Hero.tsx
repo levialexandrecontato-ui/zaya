@@ -1,15 +1,23 @@
-import { ArrowRight } from "lucide-react";
-import { DateSelector } from "./DateSelector";
+import Image from "next/image";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { Logo } from "./Logo";
+import { formatPrice } from "@/lib/catalog/price";
+import type { Product } from "@/types/catalog";
 
-export function Hero() {
-  return <section id="inicio" className="hero" aria-labelledby="hero-title">
-    <div className="hero-copy">
-      <Logo className="hero-logo" />
-      <h1 id="hero-title">Sua festa <strong>começa aqui<span className="headline-dot">.</span></strong></h1>
-      <p className="hero-description">Escolha sua decoração, reserve a data e deixe tudo pronto para comemorar.</p>
-      <a className="button-primary hero-cta" href="#decoracoes">Ver decorações <ArrowRight size={19} /></a>
-      <DateSelector />
+// Cartão de destaque no estilo da referência: rótulo, logo grande e o kit
+// favorito com o preço numa pílula de vidro embaçado.
+export function Hero({ product }: { product?: Product }) {
+  const photo = product?.photos[0];
+  return <section id="inicio" className="hero spot container" aria-labelledby="hero-title">
+    <h1 id="hero-title" className="sr-only">Zaya Fest: decoração de festas em Jacareí</h1>
+    <div className="spot-card">
+      <p className="spot-label">Favorito das clientes</p>
+      <Logo light className="hero-logo spot-logo" />
+      {photo && <div className="spot-photo"><Image src={photo.src} alt={photo.altText} fill priority sizes="(max-width: 767px) 92vw, 620px" /></div>}
+      {product && <Link className="spot-pill glass" href={`/decoracoes/${product.slug}`}>
+        <span>{product.name}</span><strong>{formatPrice(product.price)}</strong><span className="spot-plus" aria-hidden="true"><Plus size={20} /></span>
+      </Link>}
     </div>
   </section>;
 }
