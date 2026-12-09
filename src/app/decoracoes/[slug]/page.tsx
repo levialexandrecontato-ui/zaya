@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCatalog, publicSupabase } from "@/lib/catalog/data";
@@ -5,9 +6,15 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FloatingContacts } from "@/components/FloatingContacts";
 import { ProductRental } from "@/components/ProductRental";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+// Páginas dos kits geradas antes (abrem na hora); kits novos são gerados no primeiro acesso.
+export async function generateStaticParams() {
+  const catalog = await getCatalog();
+  return catalog.error ? [] : catalog.products.map(product => ({ slug: product.slug }));
+}
 export default async function Decoration({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;const catalog = await getCatalog();
+  if (catalog.error) await connection();
   if (catalog.error) return <><Header/><main id="conteudo" className="container rental-page"><h1>Não foi possível carregar a decoração.</h1><p>Tente novamente em instantes.</p><Link href="/">Voltar ao início</Link></main><Footer/></>;
   const product = catalog.products.find(p => p.slug===slug);if (!product) notFound();
   const { data } = await publicSupabase().rpc("catalog_components",{ p_product: product.id });

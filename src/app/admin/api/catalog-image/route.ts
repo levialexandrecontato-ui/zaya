@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { getAdminAccess } from "@/lib/admin/access";
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await readProductPhotos(access.supabase, id);
   return error ? recoveryResponse({ message: "Não foi possível carregar as fotos." }, 503) : recoveryResponse({ images: data });
 }
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const access = await getAdminAccess();if (access.status !== "allowed") return recoveryResponse({ message: "Acesso administrativo necessário." },access.status === "forbidden" ? 403 : 401);
   if (request.headers.get("origin") !== recoveryRequestOrigin(request) || !request.headers.get("content-type")?.startsWith("multipart/form-data") || !request.body || Number(request.headers.get("content-length") || 0)>6*1024*1024) return recoveryResponse({ message: "Envio inválido." },400);
   try {
@@ -46,4 +47,10 @@ export async function POST(request: NextRequest) {
     }
     return recoveryResponse({ message: "Imagem adicionada ao catálogo." });
   } catch { return recoveryResponse({ message: "Não foi possível processar a imagem. Tente novamente." },400); }
+}
+// Depois de qualquer alteração bem-sucedida, a vitrine em cache é refeita no próximo acesso.
+export async function POST(request: NextRequest) {
+  const response = await handlePost(request);
+  if (response.status < 300) revalidatePath("/", "layout");
+  return response;
 }

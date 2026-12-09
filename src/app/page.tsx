@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Header } from "@/components/Header";
 import { FloatingContacts } from "@/components/FloatingContacts";
 import { Hero } from "@/components/Hero";
@@ -12,9 +13,13 @@ import { AvailabilityCTA } from "@/components/AvailabilityCTA";
 import { PaymentNote } from "@/components/PaymentNote";
 import { CustomerStories } from "@/components/CustomerStories";
 
-export const dynamic = "force-dynamic";
+// Vitrine pronta em cache (ISR): abre na hora; o admin invalida ao salvar e,
+// por garantia, ela se renova a cada 5 minutos.
+export const revalidate = 300;
 export default async function Home() {
   const catalog = await getCatalog();
+  // Falha do banco: não guarda a página de erro no cache (mantém a última boa).
+  if (catalog.error) await connection();
   const live = catalog.products.filter(p => p.isActive);
   const components = catalog.error ? {} : await getCatalogComponents(live);
   // Destaque: o kit mais completo com foto (Kit Luxo), senão o primeiro com foto.

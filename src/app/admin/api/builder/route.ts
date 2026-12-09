@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import type {NextRequest} from "next/server";
 import {getAdminAccess} from "@/lib/admin/access";
 import {readRecoveryBody,recoveryResponse} from "@/lib/admin/recovery-http";
@@ -12,7 +13,7 @@ export async function GET(request:NextRequest){
  if(product.error||!product.data)return recoveryResponse({message:"Decoração não encontrada."},404);if(bindings.error||config.error||photos.error)return recoveryResponse({message:"Não foi possível carregar a demonstração."},503);
  const cover=photos.data.find(p=>p.is_primary)||photos.data[0];return recoveryResponse({configuration:config.data,cover:cover?catalogImage(cover.storage_path):null,options:bindings.data.flatMap(({builder_components:c,...binding})=>c?[{...c,binding,image:c.image_path?catalogImage(c.image_path):""}]:[])});
 }
-export async function POST(request:NextRequest){const access=await getAdminAccess();if(access.status!=="allowed")return recoveryResponse({message:"Acesso administrativo necessário."},access.status==="forbidden"?403:401);
+async function handlePost(request:NextRequest){const access=await getAdminAccess();if(access.status!=="allowed")return recoveryResponse({message:"Acesso administrativo necessário."},access.status==="forbidden"?403:401);
  const body=await readRecoveryBody(request);if(!body || (body.id!==undefined&&body.id!==null&&(typeof body.id!=="string"||!uuidPattern.test(body.id))))return recoveryResponse({message:"Cadastro inválido."},400);
  if(['demo','bindings','composition'].includes(String(body.action)))return recoveryResponse({message:"Edite a composição fixa no Catálogo."},410);
  try{
@@ -42,4 +43,10 @@ export async function POST(request:NextRequest){const access=await getAdminAcces
  }
  return recoveryResponse({message:"Operação inválida."},400);
  }catch{return recoveryResponse({message:"Não foi possível concluir o cadastro."},503);}
+}
+// Depois de qualquer alteração bem-sucedida, a vitrine em cache é refeita no próximo acesso.
+export async function POST(request: NextRequest) {
+  const response = await handlePost(request);
+  if (response.status < 300) revalidatePath("/", "layout");
+  return response;
 }
