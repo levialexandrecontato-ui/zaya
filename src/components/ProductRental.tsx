@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, PartyPopper, ShoppingBag, Wallet } from "lucide-react";
@@ -38,7 +38,7 @@ export function ProductRental({ product, category, components }: { product: Prod
       <div className="pdp-ghost" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <span key={i}>{product.name}</span>)}</div>
       <Link className="pdp-round pdp-back" href="/#decoracoes" aria-label="Voltar às decorações"><ArrowLeft size={22} /></Link>
       <button type="button" className="pdp-round pdp-cart" aria-label={`Abrir carrinho${inCart ? `, ${inCart} itens` : ""}`} onClick={openCart}><ShoppingBag size={20} />{inCart > 0 && <span className="cart-badge">{inCart}</span>}</button>
-      <div className="pdp-photo">{shown ? <Image src={shown.src} alt={shown.altText} fill priority sizes="(max-width: 767px) 78vw, 420px" /> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={64} /></span>}</div>
+      <ViewTransition name={`kit-${product.id}`} share="kit-photo" default="none"><div className="pdp-photo">{shown ? <Image src={shown.src} alt={shown.altText} fill priority sizes="(max-width: 767px) 78vw, 420px" /> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={64} /></span>}</div></ViewTransition>
       {product.photos.length > 1 && <div className="pdp-thumbs">{product.photos.map((p, i) => <button key={p.id} type="button" aria-label={`Foto ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)} />)}</div>}
     </div>
     <section className="pdp-body container">
