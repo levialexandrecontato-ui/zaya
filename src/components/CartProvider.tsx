@@ -37,6 +37,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (quote?.status === "HOLD_EXPIRED" && !(await refresh("validate"))) return;
     const value = await refresh(quote?.items.some(i => i.status==="PRICE_CHANGED") ? "acknowledge" : "hold");
     if (value?.status === "HELD") { setOpen(false); router.push("/checkout"); }
+    else if (value) { await refresh(); setError("Não foi possível continuar agora. Toque em continuar de novo; se persistir, recarregue a página."); }
   }
   useEffect(() => {if (!open) return;const tracker = generation.current;const current = ++tracker.value;
     void check(items).then(value => {if (current===tracker.value) {setValidated({ signature,quote: value });setError("");}}).catch(failure => {if (current===tracker.value) {setValidated(null);setError(failure instanceof Error ? failure.message : "Tente novamente.");}});
