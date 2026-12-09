@@ -5,6 +5,10 @@ export interface CheckoutBooking {
   pix_expiration_minutes: number;
   attempt_in_progress: boolean;
   payment_method: "pix" | "card" | null;
+  balance_payment_status?: string;
+  balance_attempt_in_progress?: boolean;
+  balance_payment_method?: "pix" | "card" | null;
+  balance_token?: string;
   pix: { code: string; image: string } | null;
 }
 export interface CardArtifact { token: string; method: string; type: "credit_card" | "debit_card"; installments: number }
