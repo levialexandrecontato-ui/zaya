@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PartyPopper } from "lucide-react";
 import { formatPrice } from "@/lib/catalog/price";
 import { itemCount, kitTags, type KitItem } from "@/lib/catalog/tags";
-import { INSTAGRAM_URL, SHOPEE_URL, whatsappLink } from "@/lib/contact";
+import { INSTAGRAM_URL } from "@/lib/contact";
 import { useCart } from "./CartProvider";
 import type { Product, Category } from "@/types/catalog";
 
@@ -46,8 +46,6 @@ export function FeaturedProducts({ categories, products, components = {}, unavai
     <div className="chips container" aria-label="Categorias e atendimento">
       <button type="button" className="chip" aria-pressed={!category} onClick={() => setCategory("")}><span className="chip-icon chip-art">{chipArt("todos")}</span>Todos</button>
       {withProducts.map(item => <button type="button" key={item.id} className="chip" aria-pressed={category === item.id} onClick={() => setCategory(item.id)}><span className="chip-icon chip-art">{chipIcon(item.slug)}</span>{item.name.replace("Mini festas na mesa", "Kits")}</button>)}
-      <a className="chip" href={whatsappLink("Olá! Quero ver os kits e reservar uma data.")} target="_blank" rel="noopener"><span className="chip-icon chip-brand">{chipArt("whatsapp")}</span>WhatsApp</a>
-      <a className="chip" href={SHOPEE_URL} target="_blank" rel="noopener"><span className="chip-icon chip-brand">{chipArt("shopee")}</span>Shopee</a>
       <a className="chip" href={INSTAGRAM_URL} target="_blank" rel="noopener"><span className="chip-icon chip-brand">{chipArt("instagram")}</span>Instagram</a>
     </div>
     {shown.length ? <div className="product-track">{shown.map((p, i) => <div key={p.id} className="product-slide"><ProductCard product={p} items={components[p.id]} index={i} total={shown.length} /></div>)}</div>
