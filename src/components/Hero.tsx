@@ -15,8 +15,8 @@ export function Hero({ product }: { product?: Product }) {
       <p className="spot-label">Favorito das clientes</p>
       <Logo light className="hero-logo spot-logo" />
       {photo && <div className="spot-photo"><Image src={photo.src} alt={photo.altText} fill priority sizes="(max-width: 767px) 92vw, 620px" /></div>}
-      {product && <Link className="spot-pill glass" href={`/decoracoes/${product.slug}`}>
-        <span>{product.name}</span><strong>{formatPrice(product.price)}</strong><span className="spot-plus" aria-hidden="true"><Plus size={20} /></span>
+      {product && <Link className="spot-buy" href={`/decoracoes/${product.slug}`} aria-label={`${product.name}, ${formatPrice(product.price)}`}>
+        <span className="spot-pill glass"><span>{product.name}</span><strong>{formatPrice(product.price)}</strong></span><span className="spot-plus glass" aria-hidden="true"><Plus size={22} /></span>
       </Link>}
     </div>
   </section>;

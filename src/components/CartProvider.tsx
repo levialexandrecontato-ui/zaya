@@ -1,6 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { catalogImage } from "@/lib/catalog/images";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Dialog } from "./Dialog";
@@ -53,15 +55,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <Dialog open={open} onClose={() => setOpen(false)} title="Sua festa, no carrinho" className="cart-drawer">
       {!items.length ? <div className="cart-empty"><ShoppingBag size={36} /><p>Escolha uma decoração para começar a sua festa.</p><Link className="button-primary" href="/#decoracoes" onClick={() => setOpen(false)}>Explorar decorações</Link></div> : <>
         <DateSelector /><p className="field-note">A mesma data vale para todos os itens.</p>
-        <ul className="cart-list">{items.map(item => { const value = quoted.get(item.product_id); return <li key={item.product_id}><div><Link href={value?.slug ? `/decoracoes/${value.slug}` : "/#decoracoes"} onClick={() => setOpen(false)}>{value?.name || "Decoração no carrinho"}</Link>
-          {value?.price_cents != null && <strong>{money(value.price_cents * item.quantity)}</strong>}
-          {value && value.status !== "AVAILABLE" && <p className="commerce-message">{itemMessages[value.status]}</p>}
-        </div><div className="quantity-controls"><button className="icon-button" aria-label="Diminuir quantidade" onClick={() => change(item.product_id,item.quantity-1)}><Minus size={16}/></button><output aria-label="Quantidade">{item.quantity}</output><button className="icon-button" aria-label="Aumentar quantidade" onClick={() => change(item.product_id,item.quantity+1)}><Plus size={16}/></button><button className="icon-button" aria-label="Remover decoração" onClick={() => change(item.product_id,0)}><Trash2 size={17}/></button></div></li>; })}</ul>
+        <ul className="cart-list">{items.map(item => { const value = quoted.get(item.product_id); const photo = catalogImage(value?.image_path); return <li key={item.product_id} className="cart-item">
+          <Link className="cart-thumb" href={value?.slug ? `/decoracoes/${value.slug}` : "/#decoracoes"} onClick={() => setOpen(false)} aria-hidden="true" tabIndex={-1}>{photo ? <Image src={photo} alt="" fill sizes="76px" /> : <ShoppingBag size={24} />}</Link>
+          <div className="cart-item-info"><Link href={value?.slug ? `/decoracoes/${value.slug}` : "/#decoracoes"} onClick={() => setOpen(false)}>{value?.name || "Decoração no carrinho"}</Link>
+            {value?.price_cents != null && <strong>{money(value.price_cents * item.quantity)}</strong>}
+            {value && value.status !== "AVAILABLE" && <p className="commerce-message">{itemMessages[value.status]}</p>}
+            <div className="quantity-controls"><span className="quantity-pill"><button className="icon-button" aria-label="Diminuir quantidade" onClick={() => change(item.product_id,item.quantity-1)}><Minus size={16}/></button><output aria-label="Quantidade">{item.quantity}</output><button className="icon-button" aria-label="Aumentar quantidade" onClick={() => change(item.product_id,item.quantity+1)}><Plus size={16}/></button></span><button className="icon-button cart-remove" aria-label="Remover decoração" onClick={() => change(item.product_id,0)}><Trash2 size={17}/></button></div>
+          </div></li>; })}</ul>
         {error && <p role="alert" className="commerce-message">{error}</p>}
-        {quote?.total_cents != null && <div className="cart-summary"><p>Reserve com {quote.deposit_percentage}% de sinal.</p><div><span>Valor da locação</span><strong>{money(quote.total_cents)}</strong></div><div><span>Sinal para reservar ({quote.deposit_percentage}%)</span><strong>{money(quote.deposit_cents || 0)}</strong></div><div><span>Restante</span><strong>{money(quote.balance_cents || 0)}</strong></div><small>Confira seus dados antes de escolher o pagamento do sinal.</small></div>}
+        {quote?.total_cents != null && <div className="cart-summary"><div><span>Valor da locação</span><strong>{money(quote.total_cents)}</strong></div><div><span>Restante (depois)</span><strong>{money(quote.balance_cents || 0)}</strong></div><div className="cart-summary-total"><span>Sinal hoje ({quote.deposit_percentage}%)</span><strong>{money(quote.deposit_cents || 0)}</strong></div></div>}
         {quote?.status === "SESSION_EXPIRED" && <p role="status" className="commerce-message">Sua sessão temporária terminou. Recarregue a página para continuar.</p>}
         {!chosenDate && <p className="field-note">Informe a data da festa para continuar.</p>}
-        <button className="button-primary" disabled={busy || !chosenDate || !quote || quote.status === "SESSION_EXPIRED" || quote.items.some(i => i.status !== "AVAILABLE" && i.status !== "PRICE_CHANGED")} onClick={() => void proceed()}>{busy ? "Aguarde…" : quote?.items.some(i => i.status==="PRICE_CHANGED") ? "Confirmar valores atualizados" : "Continuar para meus dados"}</button>
+        <button className="cart-cta" disabled={busy || !chosenDate || !quote || quote.status === "SESSION_EXPIRED" || quote.items.some(i => i.status !== "AVAILABLE" && i.status !== "PRICE_CHANGED")} onClick={() => void proceed()}>{busy ? "Aguarde…" : quote?.items.some(i => i.status==="PRICE_CHANGED") ? "Confirmar valores atualizados" : "Continuar para meus dados"}</button>
         <p className="field-note">A locação será confirmada após a verificação do pagamento do sinal.</p>
       </>}
     </Dialog>

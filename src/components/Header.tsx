@@ -14,9 +14,9 @@ const navigation = [
   ["Início", "/#inicio"], ["Decorações", "/#decoracoes"], ["Como funciona", "/#como-funciona"], ["Sobre", "/#sobre"], ["Contato", "/#contato"], ["Minha conta", "/minha-conta"],
 ];
 
-export function MobileMenu({ close }: { close: () => void }) {
+export function MobileMenu({ close, go }: { close: () => void; go?: (href: string) => boolean }) {
   return <nav id="mobile-navigation" className="mobile-menu" aria-label="Menu principal mobile">
-    {navigation.map(([name, href], index) => <a href={href} key={href} style={{ "--link-index": index } as CSSProperties} onClick={close}>{name}<ArrowRight size={20} /></a>)}
+    {navigation.map(([name, href], index) => <a href={href} key={href} style={{ "--link-index": index } as CSSProperties} onClick={event => { if (go?.(href)) event.preventDefault(); else close(); }}>{name}<ArrowRight size={20} /></a>)}
   </nav>;
 }
 
@@ -91,6 +91,15 @@ export function Header({ products = [], dock = false }: { products?: Product[]; 
     if (actionTimer.current) clearTimeout(actionTimer.current);
     actionTimer.current = setTimeout(action, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
   };
+  // Com o menu aberto a página fica travada; ao tocar num atalho da própria
+  // página, fecha o menu primeiro e só depois rola até a seção.
+  const go = (href: string) => {
+    const hash = href.startsWith("/#") ? href.slice(2) : "";
+    const target = hash && window.location.pathname === "/" ? document.getElementById(hash) : null;
+    if (!target) return false;
+    menuAction(() => { target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); history.replaceState(null, "", `#${hash}`); });
+    return true;
+  };
   const matches = products.filter(product => product.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
   const count = cart.items.reduce((n,i) => n+i.quantity,0);
   return <><header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
@@ -110,7 +119,7 @@ export function Header({ products = [], dock = false }: { products?: Product[]; 
     <div className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
       <div className="mobile-menu-overlay" onClick={closeMenu} aria-hidden="true" />
       <div className="mobile-menu-panel" inert={!menu}>
-        <MobileMenu close={closeMenu} />
+        <MobileMenu close={closeMenu} go={go} />
         <div className="mobile-menu-actions"><button className="button-outline" onClick={() => menuAction(() => setSearch(true))}>Buscar decorações <Search size={18} /></button><button className="button-primary" onClick={() => menuAction(() => setReservation(true))}>Minha reserva</button></div>
       </div>
     </div>
