@@ -11,6 +11,6 @@ export async function POST(request: NextRequest) {
   if (!recipients) return recoveryResponse({ message: "Informe números válidos e distintos. Para ativar, preencha o Número 1." }, 400);
   try {
     const { error } = await access.supabase.rpc("admin_notification_settings", { p_enabled: recipients.enabled, p_phone_1: recipients.phone1, p_phone_2: recipients.phone2 });
-    return error ? recoveryResponse({ message: "Não foi possível salvar a configuração." }, 503) : recoveryResponse({ message: "Destinatários salvos. Os envios automáticos permanecem desativados." });
+    return error ? recoveryResponse({ message: "Não foi possível salvar a configuração." }, 503) : recoveryResponse({ message: "Destinatários salvos. Os avisos automáticos de novas reservas e sinais pagos irão para estes números." });
   } catch { return recoveryResponse({ message: "Configuração temporariamente indisponível." }, 503); }
 }

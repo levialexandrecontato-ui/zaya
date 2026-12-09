@@ -26,6 +26,7 @@ jobs:
       - run: pnpm test:catalog
       - run: pnpm test:balance
       - run: pnpm test:accounts
+      - run: pnpm test:messages
       - run: pnpm test:builder
       - run: pnpm test:interactive-demo
       - run: pnpm build

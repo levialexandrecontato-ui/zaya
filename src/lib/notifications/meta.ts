@@ -17,12 +17,18 @@ type Result = { ok: true; providerMessageId: string; reused: boolean } | { ok: f
 type Input = { recipient: string; template: string; body: readonly string[]; publicCode: string; idempotencyKey: string; bookingId?: string };
 type Dependencies = { store?: NotificationStore; fetch?: typeof fetch; timeoutMs?: number };
 
-// No route or commercial event calls this function in Phase 3A.
 // Same idempotency key never sends twice, including ambiguous timeout outcomes.
 export async function sendWhatsAppTemplate(input: Input, dependencies: Dependencies = {}): Promise<Result> {
   if (!input.recipient.startsWith("+") || normalizePhone(input.recipient) !== input.recipient) return { ok: false, error: "INVALID_RECIPIENT" };
   const template = buildTemplate(input.template, input.body, input.publicCode);
   if (!template) return { ok: false, error: "INVALID_TEMPLATE" };
+  return sendBuiltTemplate({ recipient: input.recipient, template, event: templateRegistry[input.template as TemplateName].event, idempotencyKey: input.idempotencyKey, bookingId: input.bookingId }, dependencies);
+}
+export type BuiltTemplate = { name: string; language: { code: string }; components: readonly Record<string, unknown>[] };
+// Envio idempotente de um modelo já montado (mesma chave nunca envia duas vezes).
+export async function sendBuiltTemplate(input: { recipient: string; template: BuiltTemplate; event: string; idempotencyKey: string; bookingId?: string }, dependencies: Dependencies = {}): Promise<Result> {
+  const template = input.template;
+  if (!input.recipient.startsWith("+") || normalizePhone(input.recipient) !== input.recipient) return { ok: false, error: "INVALID_RECIPIENT" };
   if (!/^[a-f0-9]{64}$/.test(input.idempotencyKey) || (input.bookingId && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.bookingId))) return { ok: false, error: "INVALID_IDEMPOTENCY" };
   const config = graphConfig();
   if (!config) return { ok: false, error: "UNCONFIGURED" };
@@ -30,7 +36,7 @@ export async function sendWhatsAppTemplate(input: Input, dependencies: Dependenc
   let store: NotificationStore, reservation: Awaited<ReturnType<NotificationStore["prepare"]>>;
   try {
     store = dependencies.store ?? createNotificationStore();
-    reservation = await store.prepare({ booking_id: input.bookingId ?? null, recipient: input.recipient, template: input.template, language: template.language.code, event: templateRegistry[input.template as TemplateName].event, idempotency_key: input.idempotencyKey, payload_hash: createHash("sha256").update(JSON.stringify(payload)).digest("hex") });
+    reservation = await store.prepare({ booking_id: input.bookingId ?? null, recipient: input.recipient, template: template.name, language: template.language.code, event: input.event, idempotency_key: input.idempotencyKey, payload_hash: createHash("sha256").update(JSON.stringify(payload)).digest("hex") });
   } catch { return { ok: false, error: "STORAGE_UNAVAILABLE" }; }
   if (!reservation.prepared) return reservation.providerMessageId ? { ok: true, providerMessageId: reservation.providerMessageId, reused: true } : { ok: false, error: "ALREADY_ATTEMPTED" };
   const controller = new AbortController();
