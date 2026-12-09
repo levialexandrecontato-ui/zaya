@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "pnpm lint && pnpm typecheck && pnpm build"
+  "buildCommand": "pnpm lint && pnpm typecheck && pnpm build",
+  "crons": [
+    {
+      "path": "/api/cron/lembretes",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

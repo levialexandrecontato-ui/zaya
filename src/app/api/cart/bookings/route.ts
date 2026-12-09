@@ -3,12 +3,15 @@ import { readRecoveryBody, recoveryResponse } from "@/lib/admin/recovery-http";
 import { checkoutCookie, checkoutFailure, limitedStore } from "@/lib/checkout/http";
 import { readCustomer, readCheckoutItems } from "@/lib/checkout/validation";
 import { validDate } from "@/lib/commerce/validation";
+import { queueBookingNotification } from "@/lib/notifications/customer";
 export async function POST(request: NextRequest) {
   const body = await readRecoveryBody(request), token = checkoutCookie(request);
   const items = readCheckoutItems(body?.items), customer = readCustomer(body?.customer);
   if (!token || !body || Object.keys(body).some(k => !["items", "date", "customer"].includes(k)) || !items?.length || !validDate(body.date) || !customer) return recoveryResponse({ message: "Confira os dados, os itens e a data da festa." }, 400);
   try {
     const store = await limitedStore(request, "booking-create");
-    return recoveryResponse(await store.command("create", { items, date: body.date, customer }, token));
+    const booking = await store.command("create", { items, date: body.date, customer }, token);
+    if (typeof booking.code === "string" && /^ZF-[0-9]{6,30}$/.test(booking.code)) queueBookingNotification(booking.code, "BOOKING_CREATED");
+    return recoveryResponse(booking);
   } catch (error) { return checkoutFailure(error); }
 }

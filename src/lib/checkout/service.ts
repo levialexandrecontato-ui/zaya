@@ -5,6 +5,7 @@ import { MercadoPagoError, type createMercadoPagoClient } from "../mercadopago/c
 import { CheckoutError, type CheckoutStore } from "./store";
 import type { CardArtifact } from "./types";
 import { assertPaymentCreationAllowed } from "./payment-gate";
+import { queueBookingNotification } from "../notifications/customer";
 type Provider = ReturnType<typeof createMercadoPagoClient>;
 export async function reconcileOrder(store: CheckoutStore, provider: Provider, orderId: string) {
   const raw = await provider.getOrder(orderId);
@@ -19,6 +20,12 @@ export async function reconcileOrder(store: CheckoutStore, provider: Provider, o
     if (normalized.payment_id === null) return { processing: true };
     const result = await store.command("reconcile", { attempt_id: context.attempt_id, ...normalized });
     if (result.mismatch) throw new CheckoutError("ORDER_MISMATCH");
+    const booking = result.booking && typeof result.booking === "object" ? result.booking as Record<string, unknown> : null;
+    // Mensagens só na primeira vez que o recibo entra (o envio também é idempotente).
+    if (booking && typeof booking.code === "string" && result.duplicate !== true) {
+      if (normalized.state === "paid") queueBookingNotification(booking.code, booking.balance_payment_status === "paid" ? "BALANCE_PAID" : "DEPOSIT_CONFIRMED");
+      else if (normalized.state === "unpaid_terminal" && normalized.method !== "pix" && (booking.status === "confirmed" || booking.status === "balance_pending")) queueBookingNotification(booking.code, "PAYMENT_FAILED", { attemptId: String(context.attempt_id), amountCents: normalized.amount_cents });
+    }
     return { ...result, pix: normalized.state === "processing" ? pix : null };
   } catch (error) {
     if (!(error instanceof CheckoutError) || error.code === "ORDER_MISMATCH") await store.command("issue", { attempt_id: context.attempt_id, key: "ORDER_MISMATCH" });
