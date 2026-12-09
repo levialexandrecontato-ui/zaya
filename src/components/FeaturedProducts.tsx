@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Instagram, MessageCircle, PartyPopper, ShoppingBag, Sparkles } from "lucide-react";
+import { Instagram, MessageCircle, PartyPopper, ShoppingBag } from "lucide-react";
 import { formatPrice } from "@/lib/catalog/price";
 import { itemCount, kitTags, type KitItem } from "@/lib/catalog/tags";
 import { INSTAGRAM_URL, SHOPEE_URL, whatsappLink } from "@/lib/contact";
@@ -38,12 +38,14 @@ export function FeaturedProducts({ categories, products, components = {}, unavai
   const live = products.filter(p => p.isActive);
   const withProducts = categories.filter(c => live.some(p => p.categoryId === c.id));
   const shown = live.filter(p => !category || p.categoryId === category);
-  const chipIcon = (slug: string) => slug.includes("adiciona") ? <Sparkles size={18} /> : <PartyPopper size={18} />;
+  // Ícones 3D da Zaya (256 px, fundo transparente) para as categorias.
+  const chipArt = (name: "todos" | "kits" | "adicionais") => <Image src={`/images/icones/${name}.webp`} alt="" width={34} height={34} />;
+  const chipIcon = (slug: string) => slug.includes("adiciona") ? chipArt("adicionais") : chipArt("kits");
   return <section className="featured-section" id="decoracoes" aria-labelledby="featured-title">
     <h2 id="featured-title" className="sr-only">Decorações</h2>
     <div className="chips container" aria-label="Categorias e atendimento">
-      <button type="button" className="chip" aria-pressed={!category} onClick={() => setCategory("")}><span className="chip-icon chip-red"><ShoppingBag size={18} /></span>Todos</button>
-      {withProducts.map((item, i) => <button type="button" key={item.id} className="chip" aria-pressed={category === item.id} onClick={() => setCategory(item.id)}><span className={`chip-icon ${i % 2 ? "chip-cream" : "chip-green"}`}>{chipIcon(item.slug)}</span>{item.name.replace("Mini festas na mesa", "Kits")}</button>)}
+      <button type="button" className="chip" aria-pressed={!category} onClick={() => setCategory("")}><span className="chip-icon chip-art">{chipArt("todos")}</span>Todos</button>
+      {withProducts.map(item => <button type="button" key={item.id} className="chip" aria-pressed={category === item.id} onClick={() => setCategory(item.id)}><span className="chip-icon chip-art">{chipIcon(item.slug)}</span>{item.name.replace("Mini festas na mesa", "Kits")}</button>)}
       <a className="chip" href={whatsappLink("Olá! Quero ver os kits e reservar uma data.")} target="_blank" rel="noopener"><span className="chip-icon chip-green"><MessageCircle size={18} /></span>WhatsApp</a>
       <a className="chip" href={SHOPEE_URL} target="_blank" rel="noopener"><span className="chip-icon chip-red"><ShoppingBag size={18} /></span>Shopee</a>
       <a className="chip" href={INSTAGRAM_URL} target="_blank" rel="noopener"><span className="chip-icon chip-cream"><Instagram size={18} /></span>Instagram</a>
