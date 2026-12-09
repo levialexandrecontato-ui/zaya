@@ -72,7 +72,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
     };
   }, [menuPresent, closeMenu]);
   useEffect(() => {
-    if (menu) header.current?.querySelector<HTMLElement>(".mobile-menu a")?.focus({ preventScroll: true });
+    if (menu) header.current?.querySelector<HTMLElement>(".mobile-menu-panel")?.focus({ preventScroll: true });
   }, [menu]);
   // Na página inicial o logo grande do hero já aparece: o do cabeçalho só surge
   // quando o hero logo sai da tela (o CSS esconde enquanto data-past-hero não existe).
@@ -116,7 +116,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
     </div>
     <div className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
       <div className="mobile-menu-overlay" onClick={closeMenu} aria-hidden="true" />
-      <div className="mobile-menu-panel" inert={!menu}>
+      <div className="mobile-menu-panel" inert={!menu} tabIndex={-1}>
         <MobileMenu close={closeMenu} go={go} />
         <div className="mobile-menu-actions"><button className="button-outline" onClick={() => menuAction(() => setSearch(true))}>Buscar decorações <Search size={18} /></button><Link className="button-primary" href="/minha-conta" onClick={closeMenu}>Minhas reservas</Link></div>
       </div>

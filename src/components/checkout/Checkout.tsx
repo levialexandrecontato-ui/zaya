@@ -70,14 +70,19 @@ export function BookingPayment({ code }: { code: string }) {
   // Quando o sinal é confirmado nesta tela, leva o cliente ao WhatsApp para
   // mandar o tema e o nome (uma vez por reserva; o botão continua na tela).
   const wasPaid = useRef<boolean | null>(null), [redirecting, setRedirecting] = useState(false);
-  const themeLink = whatsappLink(`Olá! Minha reserva na Zaya Fest é ${code}. Quero informar o tema, o nome e as personalizações da festa.`);
+  const themeLink = whatsappLink(`Olá! Fiz minha locação pelo site da Zaya Fest (reserva ${code}) e gostaria de enviar minhas informações para a personalização: tema e nome.`);
   const track = (value: CheckoutBooking) => {
     const paid = value.payment_status === "paid";
-    let done = false; try { done = sessionStorage.getItem(`zaya-whatsapp-${code}`) === "1"; } catch { /* sem armazenamento */ }
-    if (paid && wasPaid.current === false && !done) {
-      try { sessionStorage.setItem(`zaya-whatsapp-${code}`, "1"); } catch { /* sem armazenamento */ }
+    const read = (key: string) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
+    const save = (key: string) => { try { sessionStorage.setItem(key, "1"); } catch { /* sem armazenamento */ } };
+    // Marca que esta aba viu o sinal pendente: se o navegador recarregar a página
+    // enquanto a pessoa paga no app do banco, ainda redireciona ao voltar.
+    if (!paid) save(`zaya-aguardando-${code}`);
+    const sawPending = wasPaid.current === false || read(`zaya-aguardando-${code}`);
+    if (paid && sawPending && !read(`zaya-whatsapp-${code}`)) {
+      save(`zaya-whatsapp-${code}`);
       setRedirecting(true);
-      setTimeout(() => { window.location.href = themeLink; }, 2500);
+      setTimeout(() => { window.location.href = themeLink; }, 1200);
     }
     wasPaid.current = paid;
   };

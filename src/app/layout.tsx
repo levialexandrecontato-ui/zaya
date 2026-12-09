@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeyboardFocus } from "@/components/KeyboardFocus";
 import { ViewTransition } from "react";
 import "./globals.css";
 import { PartyDateProvider } from "@/components/PartyDateProvider";
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-BR"><body><BackgroundPattern /><a className="skip-link" href="#conteudo">Pular para o conteúdo</a><PartyDateProvider><CartProvider><ViewTransition default="page">{children}</ViewTransition></CartProvider></PartyDateProvider></body></html>;
+  return <html lang="pt-BR"><body><KeyboardFocus /><BackgroundPattern /><a className="skip-link" href="#conteudo">Pular para o conteúdo</a><PartyDateProvider><CartProvider><ViewTransition default="page">{children}</ViewTransition></CartProvider></PartyDateProvider></body></html>;
 }
