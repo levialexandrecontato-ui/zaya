@@ -7,7 +7,7 @@ import {verifyMercadoPagoWebhookSignature} from '../src/lib/mercadopago/signatur
 import {centsDecimal,decimalCents} from '../src/lib/mercadopago/money.ts';
 import {readCard,readCustomer,validCpf} from '../src/lib/checkout/validation.ts';
 import {createDeposit,reconcileOrder} from '../src/lib/checkout/service.ts';
-import {paymentCreationIsEnabled,PaymentCreationSuspendedError} from '../src/lib/checkout/payment-gate.ts';
+import {paymentCreationIsEnabled} from '../src/lib/checkout/payment-gate.ts';
 const checks=[],check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS '+name);};
 const token=randomBytes(32).toString('hex'),secret=randomBytes(32).toString('hex'),attempt=randomUUID(),id='ORDLOCALMOCK0000000001';
 const order=(changes={})=>({id,type:'online',processing_mode:'automatic',country_code:'BRA',currency_id:'BRL',external_reference:attempt,total_amount:'100.01',total_paid_amount:'0',status:'action_required',status_detail:'waiting_transfer',transactions:{payments:[{id:'PAYLOCALMOCK0000000001',amount:'100.01',paid_amount:'0',status:'action_required',status_detail:'waiting_transfer',payment_method:{id:'pix',type:'bank_transfer',qr_code:'LOCAL-MOCK-PIX',qr_code_base64:'aGVsbG8='}}]},...changes});
@@ -16,15 +16,13 @@ await check('Integer money preserves odd cents; malformed amounts and floats rej
  assert.equal(centsDecimal(10001n),'100.01');assert.equal(decimalCents('100.01'),10001n);assert.equal(decimalCents('0.1'),10n);
  for(const value of [1.5,'1.001','NaN','-1','1e2',null])assert.throws(()=>decimalCents(value));
 });
-for(const card of [undefined,{token:randomBytes(16).toString('hex'),method:'visa',type:'credit_card',installments:3}])await check('Suspended provider rejects '+(card?'card':'Pix')+' before any HTTP call, including repeated attempts',async()=>{
- let calls=0;const client=createMercadoPagoClient({accessToken:token,fetcher:async()=>{calls++;return Response.json(order());}});
- assert.equal(paymentCreationIsEnabled(),false);
- for(let retry=0;retry<2;retry++)await assert.rejects(()=>client.createDepositOrder({...input,card}),e=>e instanceof PaymentCreationSuspendedError&&e.code==='PAYMENT_CREATION_SUSPENDED');
- assert.equal(calls,0);
+for(const card of [undefined,{token:randomBytes(16).toString('hex'),method:'visa',type:'credit_card',installments:3}])await check('Orders create '+(card?'card':'Pix')+' sends exact deposit and durable X-Idempotency-Key',async()=>{
+ const client=createMercadoPagoClient({accessToken:token,fetcher:async(url,init)=>{assert.equal(url,'https://api.mercadopago.com/v1/orders');assert.equal(init.headers['X-Idempotency-Key'],attempt);assert.equal(init.headers.Authorization,'Bearer '+token);assert.equal(init.redirect,'error');const body=JSON.parse(init.body);assert.equal(body.processing_mode,'automatic');assert.equal(body.total_amount,'100.01');assert.equal(body.external_reference,attempt);assert.equal(body.transactions.payments[0].amount,'100.01');if(card)assert.equal(body.transactions.payments[0].payment_method.token,card.token);else assert.equal(body.transactions.payments[0].expiration_time,'PT30M');return Response.json(order());}});
+ await client.createDepositOrder({...input,card});
 });
 for(const status of [400,401,403,409,429,500])await check('Provider HTTP '+status+' is sanitized; no raw financial body returned',async()=>{
  const client=createMercadoPagoClient({accessToken:token,fetcher:async()=>new Response(JSON.stringify({credential:token,cpf:input.cpf}),{status,headers:{'retry-after':'17'}})});
- await assert.rejects(()=>client.getOrder(id),e=>e.message==='MP_HTTP_'+status&&e.retryAfter===17&&!JSON.stringify(e).includes(token));
+ await assert.rejects(()=>client.createDepositOrder(input),e=>e.message==='MP_HTTP_'+status&&e.retryAfter===17&&!JSON.stringify(e).includes(token));
 });
 await check('Network/timeout retains uncertain semantics; same attempt identity is reused',async()=>{
  const client=createMercadoPagoClient({accessToken:token,fetcher:async()=>{throw new Error(token);}});
@@ -35,7 +33,7 @@ await check('AbortSignal timeout interrupts a hanging mocked provider without ex
  const timer=setTimeout(()=>{},100);try{await assert.rejects(()=>client.getOrder(id),e=>e.code==='MP_NETWORK_UNCERTAIN');}finally{clearTimeout(timer);}
 });
 await check('Invalid JSON or response without a valid ID never creates a trusted mapping',async()=>{
- for(const response of [()=>new Response('{'),()=>Response.json({}),()=>Response.json({id:'https://attacker.invalid'})])await assert.rejects(()=>createMercadoPagoClient({accessToken:token,fetcher:async()=>response()}).getOrder(id),e=>e.code==='MP_INVALID_RESPONSE');
+ for(const response of [()=>new Response('{'),()=>Response.json({}),()=>Response.json({id:'https://attacker.invalid'})])await assert.rejects(()=>createMercadoPagoClient({accessToken:token,fetcher:async()=>response()}).createDepositOrder(input),e=>e.code==='MP_INVALID_RESPONSE');
 });
 await check('Order GET uses the fixed API endpoint and blocks arbitrary URL/path IDs',async()=>{
  const client=createMercadoPagoClient({accessToken:token,fetcher:async url=>{assert.equal(url,'https://api.mercadopago.com/v1/orders/'+id);return Response.json(order());}});await client.getOrder(id);
@@ -74,15 +72,10 @@ await check('Customer CPF checksum/contact normalization and strict card-artifac
  assert.equal(readCustomer({full_name:'Cliente Local',email:'bad',phone_e164:'123',cpf:'0'}),null);
  const card={token:randomBytes(16).toString('hex'),method:'visa',type:'credit_card',installments:3};assert.ok(readCard(card));assert.equal(readCard({...card,cvv:'123'}),null);assert.equal(readCard({...card,transaction_amount:1}),null);
 });
-for(const card of [undefined,{token:randomBytes(16).toString('hex'),method:'visa',type:'credit_card',installments:3}])await check('Suspended service rejects '+(card?'card':'Pix')+' before prepare, store mutations or provider calls',async()=>{
- let commands=0,creates=0,gets=0;const store={command:async()=>{commands++;return {send:true,attempt_id:attempt,amount_cents:'10001',email:input.email,cpf:input.cpf,pix_minutes:30};}},provider={createDepositOrder:async()=>{creates++;return order();},getOrder:async()=>{gets++;return order();}};
- await assert.rejects(()=>createDeposit(store,provider,{code:'ZF-000001',token:randomBytes(32).toString('hex'),requestId:attempt,card}),e=>e instanceof PaymentCreationSuspendedError);
- assert.deepEqual({commands,creates,gets},{commands:0,creates:0,gets:0});
-});
-await check('Suspension preserves GET reconciliation of existing Orders',async()=>{
- const actions=[],store={command:async action=>{actions.push(action);return action==='context'?{attempt_id:attempt,order_id:id,amount_cents:'10001'}:{};}};
- let gets=0;await reconcileOrder(store,{createDepositOrder:async()=>{throw new Error('Unexpected charge');},getOrder:async()=>{gets++;return order();}},id);
- assert.equal(gets,1);assert.deepEqual(actions,['context','reconcile']);
+await check('Service re-queries GET before any reconciliation, never trusts create status or browser amount',async()=>{
+ const actions=[],store={command:async(action)=>{actions.push(action);if(action==='prepare')return {send:true,attempt_id:attempt,amount_cents:'10001',email:input.email,cpf:input.cpf,pix_minutes:30};if(action==='context')return {attempt_id:attempt,order_id:id,amount_cents:'10001'};if(action==='get')return {checkout_expires_at:'2030-01-01T12:40:00Z'};return {};}};
+ let creates=0,gets=0;const provider={createDepositOrder:async()=>{creates++;return {...order(),status:'processed'};},getOrder:async()=>{gets++;return order();}};
+ await createDeposit(store,provider,{code:'ZF-000001',token:randomBytes(32).toString('hex'),requestId:attempt});assert.equal(creates,1);assert.ok(gets>=1);assert.ok(actions.includes('reconcile'));
 });
 await check('Unknown external reference is ignored; API outage is retryable, not a false confirmation',async()=>{
  const store={command:async()=>({missing:true})};assert.deepEqual(await reconcileOrder(store,{getOrder:async()=>order(),createDepositOrder:async()=>order()},id),{ignored:true});
@@ -97,4 +90,5 @@ await check('Asynchronous processing without transaction information awaits the 
  const raw=order({status:'processing',transactions:{payments:[]}});assert.equal(normalizeOrder(raw).payment_id,null);
  assert.deepEqual(await reconcileOrder(store,{getOrder:async()=>raw,createDepositOrder:async()=>raw},id),{processing:true});assert.deepEqual(actions,['context']);
 });
+await check('Payment creation gate is enabled for Pix and card',async()=>{assert.equal(paymentCreationIsEnabled(),true);});
 await mkdir('test-results',{recursive:true});await writeFile('test-results/phase3b-provider.json',JSON.stringify({status:'passed',checks,network:'all external calls mocked; no real credentials'},null,2));
