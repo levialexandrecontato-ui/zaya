@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
 import { getAdminAccess } from "@/lib/admin/access";
 import { readRecoveryBody, recoveryResponse } from "@/lib/admin/recovery-http";
@@ -7,7 +8,7 @@ import { readProductPhotos } from "@/lib/admin/product-photos";
 
 function text(value: unknown,min: number,max: number) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
 function integer(value: unknown,max: number) { return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= max; }
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const access = await getAdminAccess();if (access.status !== "allowed") return recoveryResponse({ message: "Acesso administrativo necessário." },access.status === "forbidden" ? 403 : 401);
   const body = await readRecoveryBody(request);if (!body) return recoveryResponse({ message: "Solicitação inválida." },400);
   const db = access.supabase;const action = body.action;const id = body.id;
@@ -71,4 +72,10 @@ export async function POST(request: NextRequest) {
     }
     return invalid();
   } catch { return recoveryResponse({ message: "Não foi possível concluir a operação. Tente novamente." },503); }
+}
+// Depois de qualquer alteração bem-sucedida, a vitrine em cache é refeita no próximo acesso.
+export async function POST(request: NextRequest) {
+  const response = await handlePost(request);
+  if (response.status < 300) revalidatePath("/", "layout");
+  return response;
 }
