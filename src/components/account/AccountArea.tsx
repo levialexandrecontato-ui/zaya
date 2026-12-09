@@ -41,7 +41,7 @@ export function AccountArea() {
           <header><strong>{booking.items?.map(item => item.name).join(", ") || "Decoração"}</strong><span>{statusLabel[booking.status] ?? booking.status}</span></header>
           <p>Festa em {date(booking.event_date)} · Reserva {booking.code}</p>
           <dl className={styles.amounts}><div><dt>Total</dt><dd>{money(booking.total_cents)}</dd></div><div><dt>Restante</dt><dd>{booking.status === "fully_paid" ? "Pago" : money(booking.balance_cents)}</dd></div></dl>
-          {pending && booking.balance_token && <a className="button-primary" href={`/reserva/${booking.code}/restante?t=${booking.balance_token}`}>Pagar restante agora</a>}
+          {pending && booking.balance_token && <Link className="button-primary" href={`/reserva/${booking.code}/restante?t=${booking.balance_token}`}>Pagar restante agora</Link>}
           {booking.status !== "awaiting_deposit" && <a className={styles.whatsapp} href={whatsappLink(`Olá! Minha reserva na Zaya Fest é ${booking.code}.`)} target="_blank" rel="noopener">Falar sobre esta reserva</a>}
         </article>;
       }) : <p>Você ainda não tem reservas.</p>}

@@ -124,7 +124,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
     <Dialog open={search} onClose={() => setSearch(false)} title="Encontre sua decoração">
       <label htmlFor="decoration-search">Qual tema você procura?</label>
       <input autoComplete="off" id="decoration-search" placeholder="Marie, Stitch, 15 Anos…" type="search" value={query} onChange={event => setQuery(event.target.value)} />
-      <div className="search-results" aria-live="polite">{matches.length ? matches.map(product => <a key={product.id} href={`/decoracoes/${product.slug}`} onClick={() => setSearch(false)}>{product.name}<ArrowRight size={19} /></a>) : <p>Nenhum kit encontrado. Experimente outro tema.</p>}</div>
+      <div className="search-results" aria-live="polite">{matches.length ? matches.map(product => <Link key={product.id} href={`/decoracoes/${product.slug}`} onClick={() => setSearch(false)}>{product.name}<ArrowRight size={19} /></Link>) : <p>Nenhum kit encontrado. Experimente outro tema.</p>}</div>
     </Dialog>
   </header>
   </>;

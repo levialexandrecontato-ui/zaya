@@ -601,6 +601,10 @@ body:has(.pdp-cta-bar) .floating-contacts { bottom: calc(max(16px, env(safe-area
 
 /* Transições entre páginas (View Transitions): página some rápido e a nova chega suave;
    a foto do kit "viaja" do cartão até a página do kit. */
+/* Também nas trocas de página por carregamento completo (links comuns, voltar) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 180ms cubic-bezier(.4,0,1,1) both vt-out; }
+::view-transition-new(root) { animation: 320ms cubic-bezier(0,0,.2,1) 60ms both vt-in; }
 ::view-transition-old(.page) { animation: 180ms cubic-bezier(.4,0,1,1) both vt-out; }
 ::view-transition-new(.page) { animation: 320ms cubic-bezier(0,0,.2,1) 60ms both vt-in; }
 ::view-transition-group(.kit-photo) { animation-duration: 460ms; animation-timing-function: cubic-bezier(.32,.72,0,1); }
