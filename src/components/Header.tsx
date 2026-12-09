@@ -75,6 +75,16 @@ export function Header({ products = [] }: { products?: Product[] }) {
   useEffect(() => {
     if (menu) header.current?.querySelector<HTMLElement>(".mobile-menu a")?.focus({ preventScroll: true });
   }, [menu]);
+  // Na página inicial o logo grande do hero já aparece: o do cabeçalho só surge
+  // quando o hero logo sai da tela (o CSS esconde enquanto data-past-hero não existe).
+  const [pastHero, setPastHero] = useState(false);
+  useEffect(() => {
+    const heroLogo = document.querySelector(".hero .hero-logo");
+    if (!heroLogo || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting || entry.intersectionRatio < .2), { rootMargin: `-${header.current?.offsetHeight ?? 68}px 0px 0px 0px`, threshold: [0, .2, .4] });
+    observer.observe(heroLogo);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
   const menuAction = (action: () => void) => {
     closeMenu();
@@ -82,7 +92,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
     actionTimer.current = setTimeout(action, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
   };
   const matches = products.filter(product => product.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
-  return <header ref={header} className="site-header" role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
+  return <header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
     <div className="container header-inner">
       <Link className="brand-link" href="/#inicio" aria-label="Zaya Fest — Início"><Logo /></Link>
       <nav className="desktop-navigation" aria-label="Menu principal">{navigation.map(([name, href], index) => <a className={index === 0 ? "active" : ""} href={href} key={href}>{name}</a>)}</nav>
