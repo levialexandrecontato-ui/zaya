@@ -6,7 +6,7 @@ import { useCart } from "@/components/CartProvider";
 import { usePartyDate } from "@/components/PartyDateProvider";
 import { money, type CartQuote } from "@/lib/commerce/types";
 import type { CardArtifact, CheckoutBooking } from "@/lib/checkout/types";
-import { CardPayment } from "./CardPayment";
+import { CardPayment, CardPaymentBoundary } from "./CardPayment";
 import styles from "./checkout.module.css";
 import { Logo } from "@/components/Logo";
 import { whatsappLink } from "@/lib/contact";
@@ -47,7 +47,7 @@ export function Checkout() {
   </main>;
 }
 export function BookingPayment({ code }: { code: string }) {
-  const [booking, setBooking] = useState<CheckoutBooking | null>(null), [method, setMethod] = useState<"pix" | "card">("pix"), [error, setError] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
+  const [booking, setBooking] = useState<CheckoutBooking | null>(null), [method, setMethod] = useState<"pix" | "card">("pix"), [cardOpened, setCardOpened] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const attempts = useRef<Record<string, string>>({});
   useEffect(() => { let disposed = false; void request(`/api/cart/bookings/${code}`).then(async value => { if (!disposed) { setBooking(value); if (value.attempt_in_progress) { const live = await request(`/api/cart/bookings/${code}`, {}); if (!disposed) setBooking(live); } } }).catch(failure => { if (!disposed) setError(failure.message); }); return () => { disposed = true; }; }, [code]);
   async function refresh() { setBusy(true); setError(""); try { setBooking(await request(`/api/cart/bookings/${code}`, {})); } catch (failure) { setError(failure instanceof Error ? failure.message : "Tente novamente."); } finally { setBusy(false); } }
@@ -68,13 +68,15 @@ export function BookingPayment({ code }: { code: string }) {
       {confirmed || received ? <><p role="status">{confirmed ? "Seu sinal foi confirmado e a decoração está reservada para sua festa." : "O pagamento foi registrado. A equipe precisa conferir a disponibilidade antes de confirmar a reserva."}</p>
         <a className={styles.whatsapp} href={whatsappLink(`Olá! Minha reserva na Zaya Fest é ${code}. Quero informar o tema, o nome e as personalizações da festa.`)} target="_blank" rel="noopener">Enviar tema e personalização pelo WhatsApp</a>
         {booking.balance_token && booking.status !== "fully_paid" && booking.balance_payment_status !== "paid" && <><a className="button-primary" href={`/reserva/${code}/restante?t=${booking.balance_token}`}>Pagar restante agora</a><p>Guarde este link: você pode pagar o restante de {money(booking.balance_cents)} por ele até a data da festa.</p></>}</> : booking.attempt_in_progress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
-        <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("card")}>Cartão</button></div>
-        {method === "pix" ? booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Sinal: <strong>{money(booking.deposit_cents)}</strong></p>
+        <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || booking.attempt_in_progress} onClick={() => { setCardOpened(true); setMethod("card"); }}>Cartão</button></div>
+        {method === "pix" && (booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Sinal: <strong>{money(booking.deposit_cents)}</strong></p>
           {/* Provider PNG data is validated server-side, never a remote arbitrary image URL. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/png;base64,${booking.pix.image}`} width={240} height={240} alt="QR Code Pix para pagamento do sinal" />
           <label>Pix copia e cola<textarea readOnly value={booking.pix.code} rows={3} /></label><button className="button-primary" onClick={async () => { try { await navigator.clipboard.writeText(booking.pix!.code); setCopied(true); } catch { setError("Selecione o código acima para copiar."); } }}>{copied ? "Código copiado" : "Copiar código Pix"}</button><p>O Pix vale por {booking.pix_expiration_minutes} minutos. A reserva depende da confirmação do pagamento.</p>
-        </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.deposit_cents)}`}</button> : <CardPayment deposit={booking.deposit_cents} submit={pay} />}
+        </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.deposit_cents)}`}</button>)}
+        {/* O formulário do cartão fica montado (só escondido) ao voltar para o Pix: desmontar o Brick do Mercado Pago no meio da troca derrubava a página. */}
+        {cardOpened && <div hidden={method !== "card"}><CardPaymentBoundary><CardPayment deposit={booking.deposit_cents} submit={pay} /></CardPaymentBoundary></div>}
       </>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && <p role="status">Consultando sua reserva…</p>}
       {error && <p role="alert" className={styles.alert}>{error}</p>}</section><p className={styles.back}>O estado exibido é consultado no servidor. Mantenha este navegador para acompanhar sua reserva.</p><Link href="/" className={styles.back}>Voltar ao site</Link>
   </main>;
@@ -82,7 +84,7 @@ export function BookingPayment({ code }: { code: string }) {
 
 export function BalancePayment({ code, token: rawToken }: { code: string; token: string }) {
   const token = /^[a-f0-9]{64}$/.test(rawToken) ? rawToken : null;
-  const [booking, setBooking] = useState<CheckoutBooking | null>(null), [method, setMethod] = useState<"pix" | "card">("pix"), [error, setError] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
+  const [booking, setBooking] = useState<CheckoutBooking | null>(null), [method, setMethod] = useState<"pix" | "card">("pix"), [cardOpened, setCardOpened] = useState(false), [error, setError] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const attempts = useRef<Record<string, string>>({});
   useEffect(() => {
     // O token vem do link da reserva; nas chamadas de API vai só no corpo dos POSTs.
@@ -109,12 +111,14 @@ export function BalancePayment({ code, token: rawToken }: { code: string; token:
       {paid ? <><p role="status">Pagamento do restante confirmado. Está tudo pago para a sua festa!</p><a className={styles.whatsapp} href={whatsappLink(`Olá! Paguei o restante da reserva ${code} na Zaya Fest.`)} target="_blank" rel="noopener">Falar com a Zaya Fest pelo WhatsApp</a></>
         : !allowed ? <p role="status">O pagamento do restante fica disponível depois que o sinal for confirmado e até a data da festa.</p>
         : inProgress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
-        <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || inProgress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || inProgress} onClick={() => setMethod("card")}>Cartão</button></div>
-        {method === "pix" ? booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Restante: <strong>{money(booking.balance_cents)}</strong></p>
+        <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || inProgress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || inProgress} onClick={() => { setCardOpened(true); setMethod("card"); }}>Cartão</button></div>
+        {method === "pix" && (booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Restante: <strong>{money(booking.balance_cents)}</strong></p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/png;base64,${booking.pix.image}`} width={240} height={240} alt="QR Code Pix para pagamento do restante" />
           <label>Pix copia e cola<textarea readOnly value={booking.pix.code} rows={3} /></label><button className="button-primary" onClick={async () => { try { await navigator.clipboard.writeText(booking.pix!.code); setCopied(true); } catch { setError("Selecione o código acima para copiar."); } }}>{copied ? "Código copiado" : "Copiar código Pix"}</button><p>O Pix vale por {booking.pix_expiration_minutes} minutos.</p>
-        </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.balance_cents)}`}</button> : <CardPayment deposit={booking.balance_cents} submit={pay} />}
+        </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.balance_cents)}`}</button>)}
+        {/* O formulário do cartão fica montado (só escondido) ao voltar para o Pix: desmontar o Brick do Mercado Pago no meio da troca derrubava a página. */}
+        {cardOpened && <div hidden={method !== "card"}><CardPaymentBoundary><CardPayment deposit={booking.balance_cents} submit={pay} /></CardPaymentBoundary></div>}
       </>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && token && <p role="status">Consultando sua reserva…</p>}
       {!token && <p role="alert" className={styles.alert}>Link de pagamento inválido. Use o link recebido na confirmação da reserva.</p>}
       {error && <p role="alert" className={styles.alert}>{error}</p>}</section><Link href="/" className={styles.back}>Voltar ao site</Link>
