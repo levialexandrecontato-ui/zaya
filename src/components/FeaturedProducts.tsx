@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ViewTransition, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PartyPopper } from "lucide-react";
@@ -17,7 +17,7 @@ export function ProductCard({ product, items = [], index = 0, total = 1 }: { pro
   const count = itemCount(items);
   return <article className="product-card" data-category-id={product.categoryId} id={`produto-${product.id}`}>
     <Link className="product-photo" href={`/decoracoes/${product.slug}`} aria-label={`Ver detalhes de ${product.name}`}>
-      {photo ? <Image src={photo.src} alt={photo.altText} fill sizes="(max-width: 767px) 80vw, 360px" /> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={56} /></span>}
+      {photo ? <ViewTransition name={`kit-${product.id}`} share="kit-photo" default="none"><Image src={photo.src} alt={photo.altText} fill sizes="(max-width: 767px) 80vw, 360px" /></ViewTransition> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={56} /></span>}
     </Link>
     {count > 1 && <span className="product-badge glass-dark">{count} itens</span>}
     <div className="product-copy">
@@ -31,6 +31,8 @@ export function ProductCard({ product, items = [], index = 0, total = 1 }: { pro
 }
 export function FeaturedProducts({ categories, products, components = {}, unavailable = false }: { categories: Category[]; products: Product[]; components?: Record<string, KitItem[]>; unavailable?: boolean }) {
   const [category, setCategory] = useState("");
+  const [animate, setAnimate] = useState(false);
+  const choose = (id: string) => { setAnimate(true); setCategory(id); };
   useEffect(() => {
     const readHash = () => { if (window.location.hash.startsWith("#decoracoes?")) { const slug = new URLSearchParams(window.location.hash.split("?")[1]).get("categoria") ?? ""; setCategory(categories.find(i => i.slug === slug)?.id ?? ""); document.getElementById("decoracoes")?.scrollIntoView({ behavior: "auto" }); } };
     readHash(); window.addEventListener("hashchange", readHash); return () => window.removeEventListener("hashchange", readHash);
@@ -44,11 +46,11 @@ export function FeaturedProducts({ categories, products, components = {}, unavai
   return <section className="featured-section" id="decoracoes" aria-labelledby="featured-title">
     <h2 id="featured-title" className="sr-only">Decorações</h2>
     <div className="chips container" aria-label="Categorias e atendimento">
-      <button type="button" className="chip" aria-pressed={!category} onClick={() => setCategory("")}><span className="chip-icon chip-art">{chipArt("todos")}</span>Todos</button>
-      {withProducts.map(item => <button type="button" key={item.id} className="chip" aria-pressed={category === item.id} onClick={() => setCategory(item.id)}><span className="chip-icon chip-art">{chipIcon(item.slug)}</span>{item.name.replace("Mini festas na mesa", "Kits")}</button>)}
+      <button type="button" className="chip" aria-pressed={!category} onClick={() => choose("")}><span className="chip-icon chip-art">{chipArt("todos")}</span>Todos</button>
+      {withProducts.map(item => <button type="button" key={item.id} className="chip" aria-pressed={category === item.id} onClick={() => choose(item.id)}><span className="chip-icon chip-art">{chipIcon(item.slug)}</span>{item.name.replace("Mini festas na mesa", "Kits")}</button>)}
       <a className="chip" href={INSTAGRAM_URL} target="_blank" rel="noopener"><span className="chip-icon chip-brand">{chipArt("instagram")}</span>Instagram</a>
     </div>
-    {shown.length ? <div className="product-track">{shown.map((p, i) => <div key={p.id} className="product-slide"><ProductCard product={p} items={components[p.id]} index={i} total={shown.length} /></div>)}</div>
+    {shown.length ? <div className="product-track" key={category || "todos"} data-animate={animate || undefined}>{shown.map((p, i) => <div key={p.id} className="product-slide" style={{ "--i": i } as CSSProperties}><ProductCard product={p} items={components[p.id]} index={i} total={shown.length} /></div>)}</div>
       : <div className="empty-products container"><h3>{unavailable ? "O catálogo está temporariamente indisponível." : "Mais motivos para comemorar vêm aí."}</h3><p>{unavailable ? "Tente novamente em alguns instantes." : "Estamos preparando novas decorações."}</p></div>}
   </section>;
 }

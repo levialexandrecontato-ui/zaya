@@ -16,8 +16,10 @@ export function Dialog({ open, onClose, title, children, className = "" }: {
       if (!dialog.open) {
         releaseScroll.current = lockBodyScroll();
         dialog.showModal();
+        // O foco vai para a própria janela (não para o X), sem anel de contorno ao abrir pelo toque.
+        dialog.focus({ preventScroll: true });
       }
-      dialog.dataset.state = "open";
+      requestAnimationFrame(() => { dialog.dataset.state = "open"; });
     } else if (dialog.open) {
       dialog.dataset.state = "closed";
       const timer = setTimeout(() => dialog.close(), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
@@ -26,7 +28,7 @@ export function Dialog({ open, onClose, title, children, className = "" }: {
   }, [open]);
   useEffect(() => () => { releaseScroll.current?.(); }, []);
   return (
-    <dialog ref={ref} className={`zaya-dialog ${className}`} aria-label={title} onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onClose={event => { event.stopPropagation(); releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
+    <dialog ref={ref} tabIndex={-1} className={`zaya-dialog ${className}`} aria-label={title} onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onClose={event => { event.stopPropagation(); releaseScroll.current?.(); releaseScroll.current = null; onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="dialog-content">
         <button type="button" className="icon-button dialog-close" aria-label="Fechar" onClick={onClose}><X /></button>
