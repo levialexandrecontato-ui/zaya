@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, House, PartyPopper, Search, ShoppingBag, UserRound } from "lucide-react";
-import { Logo } from "./Logo";
+import Image from "next/image";
 import { DateSelector } from "./DateSelector";
 import { Dialog } from "./Dialog";
 import type { Product } from "@/types/catalog";
@@ -104,7 +104,7 @@ export function Header({ products = [], dock = false }: { products?: Product[]; 
   const count = cart.items.reduce((n,i) => n+i.quantity,0);
   return <><header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
     <div className="container header-inner">
-      <Link className="brand-link" href="/#inicio" aria-label="Zaya Fest — Início"><Logo /></Link>
+      <Link className="brand-link" href="/#inicio" aria-label="Zaya Fest — Início"><Image className="brand-wordmark" src="/images/logo-horizontal.webp" alt="Zaya Fest" width={900} height={189} priority /></Link>
       <nav className="desktop-navigation" aria-label="Menu principal">{navigation.map(([name, href], index) => <a className={index === 0 ? "active" : ""} href={href} key={href}>{name}</a>)}</nav>
       <div className="header-actions">
         <button className="icon-button" aria-label="Buscar decorações" onClick={() => setSearch(true)}><Search size={21} /></button>

@@ -438,7 +438,6 @@ body:has(.hero .hero-logo) .site-header:not([data-past-hero]):not([role="dialog"
   /* Sem barra: só os botões flutuantes fixos no topo, como na referência. */
   .site-header { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border-radius: 0; pointer-events: none; }
   .site-header a, .site-header button, .site-header .mobile-menu-layer:not([data-open="false"]) { pointer-events: auto; }
-  body:has(.hero.spot) .site-header .brand-link { visibility: hidden; pointer-events: none; }
   .site-header[role="dialog"] { background: var(--background); }
   .header-inner { grid-template-columns: 48px 1fr 48px; }
 }
@@ -471,6 +470,9 @@ body:has(.hero .hero-logo) .site-header:not([data-past-hero]):not([role="dialog"
 .chip-red { background: var(--primary); color: var(--primary-foreground); }
 .chip-green { background: var(--green); color: var(--primary-foreground); }
 .chip-cream { background: #f6e4c9; color: var(--primary); }
+.chip-art { background: #fbe7cb; overflow: hidden; }
+.chip-art img { width: 34px; height: 34px; object-fit: contain; }
+.chip[aria-pressed="true"] .chip-art { background: #fff6e9; }
 
 /* Carrossel de cartões de foto cheia */
 .product-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; padding: 16px 16px 26px; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -586,15 +588,6 @@ button.pdp-tile:active { transform: scale(.98); }
 .cart-cta:disabled { opacity: .45; box-shadow: none; }
 .cart-empty { justify-items: center; text-align: center; }
 
-/* Fundo vermelho com as manchas (vitrine e página do kit) */
-body:has(.hero.spot) .background-pattern { background: #e4272c; }
-body:has(.hero.spot) .background-pattern path { fill: #f13939; }
-body:has(.hero.spot) .background-pattern::after { opacity: 0; }
-/* Textos das seções sobre o fundo vermelho */
-body:has(.hero.spot) main :is(.availability-cta, .payment-note, .about-section, .customer-stories) { color: var(--primary-foreground); }
-body:has(.hero.spot) main :is(.availability-cta, .payment-note, .about-section, .customer-stories) :is(h2, h3, p, small, .eyebrow) { color: var(--primary-foreground); }
-body:has(.hero.spot) main :is(.availability-cta, .payment-note, .about-section, .customer-stories) :is(p, small) { opacity: .9; }
-body:has(.hero.spot) main :is(.availability-cta, .payment-note, .about-section) .eyebrow::after { background: rgb(255 246 233 / .35); }
-body:has(.hero.spot) main .availability-cta .button-primary { background: var(--primary-foreground); color: var(--primary); }
-body:has(.hero.spot) main .about-symbol { background: var(--primary-foreground); color: var(--primary); }
-body:has(.hero.spot) .how-card { background: #b9141b; }
+/* Logo horizontal no centro do topo, como o "SPROUTS" da referência */
+.brand-wordmark { display: block; width: auto; height: 26px; }
+@media (min-width: 1024px) { .brand-wordmark { height: 32px; } }
