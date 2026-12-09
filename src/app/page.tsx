@@ -18,5 +18,5 @@ export default async function Home() {
   const components = catalog.error ? {} : await getCatalogComponents(live);
   // Destaque: o kit mais completo com foto (Kit Luxo), senão o primeiro com foto.
   const spotlight = live.find(p => p.slug === "kit-luxo" && p.photos.length) ?? live.find(p => p.isFeatured && p.photos.length);
-  return <><Header products={catalog.products} dock /><main id="conteudo"><Hero product={spotlight} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={[]} /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /></>;
+  return <><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={[]} /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /></>;
 }
