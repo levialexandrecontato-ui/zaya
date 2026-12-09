@@ -471,6 +471,9 @@ body:has(.hero .hero-logo) .site-header:not([data-past-hero]):not([role="dialog"
 .chip-red { background: var(--primary); color: var(--primary-foreground); }
 .chip-green { background: var(--green); color: var(--primary-foreground); }
 .chip-cream { background: #f6e4c9; color: var(--primary); }
+.chip-art { background: #fbe7cb; overflow: hidden; }
+.chip-art img { width: 34px; height: 34px; object-fit: contain; }
+.chip[aria-pressed="true"] .chip-art { background: #fff6e9; }
 
 /* Carrossel de cartões de foto cheia */
 .product-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; padding: 16px 16px 26px; overscroll-behavior-x: contain; scrollbar-width: none; }
