@@ -35,6 +35,7 @@
     "check:interactive-demo-ui": "node scripts/check-interactive-demo-ui.mjs",
     "test:phase3a": "node scripts/test-phase3a-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-phase3a-meta.mjs",
     "check:phase3a-ui": "node scripts/check-phase3a-ui.mjs",
+    "test:accounts": "node scripts/test-customer-accounts.mjs",
     "test:balance": "node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-balance-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-balance-provider.mjs",
     "test:phase3b": "node scripts/test-phase3b-database.mjs && node --conditions=react-server --import ./scripts/phase3a-ts-register.mjs scripts/test-phase3b-provider.mjs",
     "test:mp-webhook": "node --conditions=react-server --experimental-test-module-mocks scripts/test-mp-webhook-observability.mjs",
