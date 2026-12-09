@@ -11,7 +11,7 @@ import Link from "next/link";
 import { lockBodyScroll } from "@/lib/body-scroll";
 
 const navigation = [
-  ["Início", "/#inicio"], ["Decorações", "/#decoracoes"], ["Como funciona", "/#como-funciona"], ["Sobre", "/#sobre"], ["Contato", "/#contato"],
+  ["Início", "/#inicio"], ["Decorações", "/#decoracoes"], ["Como funciona", "/#como-funciona"], ["Sobre", "/#sobre"], ["Contato", "/#contato"], ["Minha conta", "/minha-conta"],
 ];
 
 export function MobileMenu({ close }: { close: () => void }) {
