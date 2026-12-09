@@ -472,6 +472,8 @@ body:has(.hero .hero-logo) .site-header:not([data-past-hero]):not([role="dialog"
 .chip-cream { background: #f6e4c9; color: var(--primary); }
 .chip-art { background: #fbe7cb; overflow: hidden; }
 .chip-art img { width: 34px; height: 34px; object-fit: contain; }
+.chip-brand { overflow: hidden; }
+.chip-brand img { width: 38px; height: 38px; object-fit: cover; }
 .chip[aria-pressed="true"] .chip-art { background: #fff6e9; }
 
 /* Carrossel de cartões de foto cheia */
