@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { PartyDateProvider } from "@/components/PartyDateProvider";
 import { CartProvider } from "@/components/CartProvider";
+import { BackgroundPattern } from "@/components/BackgroundPattern";
 
 const title = "Zaya Fest | Decoração de Festas em Jacareí";
 const description = "Kits de decoração para festas e momentos especiais em Jacareí - SP.";
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-BR"><body><a className="skip-link" href="#conteudo">Pular para o conteúdo</a><PartyDateProvider><CartProvider>{children}</CartProvider></PartyDateProvider></body></html>;
+  return <html lang="pt-BR"><body><BackgroundPattern /><a className="skip-link" href="#conteudo">Pular para o conteúdo</a><PartyDateProvider><CartProvider>{children}</CartProvider></PartyDateProvider></body></html>;
 }
