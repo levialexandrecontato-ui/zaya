@@ -11,7 +11,7 @@ import Link from "next/link";
 import { lockBodyScroll } from "@/lib/body-scroll";
 
 const navigation = [
-  ["Início", "/#inicio"], ["Decorações", "/#decoracoes"], ["Como funciona", "/#como-funciona"], ["Sobre", "/#sobre"], ["Contato", "/#contato"], ["Minha conta", "/minha-conta"],
+  ["Início", "/#inicio"], ["Decorações", "/#decoracoes"], ["Como funciona", "/#como-funciona"], ["Sobre", "/#sobre"], ["Contato", "/#contato"],
 ];
 
 export function MobileMenu({ close, go }: { close: () => void; go?: (href: string) => boolean }) {
@@ -25,7 +25,6 @@ export function Header({ products = [] }: { products?: Product[] }) {
   const [menu, setMenu] = useState(false);
   const [menuPresent, setMenuPresent] = useState(false);
   const [search, setSearch] = useState(false);
-  const [reservation, setReservation] = useState(false);
   const [query, setQuery] = useState("");
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -110,7 +109,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
         <button className="icon-button" aria-label="Buscar decorações" onClick={() => setSearch(true)}><Search size={21} /></button>
         <DateSelector compact />
         <button className="icon-button cart-button" aria-label={`Abrir carrinho${cart.items.length ? `, ${cart.items.reduce((n,i) => n+i.quantity,0)} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{cart.items.length>0 && <span className="cart-badge">{cart.items.reduce((n,i) => n+i.quantity,0)}</span>}</button>
-        <button className="button-primary reservation-button" onClick={() => setReservation(true)}>Minha reserva</button>
+        <Link className="button-primary reservation-button" href="/minha-conta">Minhas reservas</Link>
       </div>
       <button className="icon-button cart-button mobile-cart" aria-label={`Abrir carrinho${count ? `, ${count} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{count>0 && <span className="cart-badge">{count}</span>}</button>
       <button ref={menuButton} className="icon-button menu-toggle" aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => menu ? closeMenu() : openMenu()}><span className="hamburger" aria-hidden="true"><span /><span /><span /></span></button>
@@ -119,17 +118,13 @@ export function Header({ products = [] }: { products?: Product[] }) {
       <div className="mobile-menu-overlay" onClick={closeMenu} aria-hidden="true" />
       <div className="mobile-menu-panel" inert={!menu}>
         <MobileMenu close={closeMenu} go={go} />
-        <div className="mobile-menu-actions"><button className="button-outline" onClick={() => menuAction(() => setSearch(true))}>Buscar decorações <Search size={18} /></button><button className="button-primary" onClick={() => menuAction(() => setReservation(true))}>Minha reserva</button></div>
+        <div className="mobile-menu-actions"><button className="button-outline" onClick={() => menuAction(() => setSearch(true))}>Buscar decorações <Search size={18} /></button><Link className="button-primary" href="/minha-conta" onClick={closeMenu}>Minhas reservas</Link></div>
       </div>
     </div>
     <Dialog open={search} onClose={() => setSearch(false)} title="Encontre sua decoração">
       <label htmlFor="decoration-search">Qual tema você procura?</label>
       <input autoComplete="off" id="decoration-search" placeholder="Marie, Stitch, 15 Anos…" type="search" value={query} onChange={event => setQuery(event.target.value)} />
       <div className="search-results" aria-live="polite">{matches.length ? matches.map(product => <a key={product.id} href={`/decoracoes/${product.slug}`} onClick={() => setSearch(false)}>{product.name}<ArrowRight size={19} /></a>) : <p>Nenhum kit encontrado. Experimente outro tema.</p>}</div>
-    </Dialog>
-    <Dialog open={reservation} onClose={() => setReservation(false)} title="Sua próxima comemoração">
-      <p>As reservas pelo site estarão disponíveis em breve. Por enquanto, encontre a decoração que combina com seu momento.</p>
-      <a className="button-primary" href="#decoracoes" onClick={() => setReservation(false)}>Explorar decorações <ArrowRight size={19} /></a>
     </Dialog>
   </header>
   </>;
