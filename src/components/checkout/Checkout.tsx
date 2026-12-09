@@ -70,14 +70,19 @@ export function BookingPayment({ code }: { code: string }) {
   // Quando o sinal é confirmado nesta tela, leva o cliente ao WhatsApp para
   // mandar o tema e o nome (uma vez por reserva; o botão continua na tela).
   const wasPaid = useRef<boolean | null>(null), [redirecting, setRedirecting] = useState(false);
-  const themeLink = whatsappLink(`Olá! Minha reserva na Zaya Fest é ${code}. Quero informar o tema, o nome e as personalizações da festa.`);
+  const themeLink = whatsappLink(`Olá! Fiz minha locação pelo site da Zaya Fest (reserva ${code}) e gostaria de enviar minhas informações para a personalização: tema e nome.`);
   const track = (value: CheckoutBooking) => {
     const paid = value.payment_status === "paid";
-    let done = false; try { done = sessionStorage.getItem(`zaya-whatsapp-${code}`) === "1"; } catch { /* sem armazenamento */ }
-    if (paid && wasPaid.current === false && !done) {
-      try { sessionStorage.setItem(`zaya-whatsapp-${code}`, "1"); } catch { /* sem armazenamento */ }
+    const read = (key: string) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
+    const save = (key: string) => { try { sessionStorage.setItem(key, "1"); } catch { /* sem armazenamento */ } };
+    // Marca que esta aba viu o sinal pendente: se o navegador recarregar a página
+    // enquanto a pessoa paga no app do banco, ainda redireciona ao voltar.
+    if (!paid) save(`zaya-aguardando-${code}`);
+    const sawPending = wasPaid.current === false || read(`zaya-aguardando-${code}`);
+    if (paid && sawPending && !read(`zaya-whatsapp-${code}`)) {
+      save(`zaya-whatsapp-${code}`);
       setRedirecting(true);
-      setTimeout(() => { window.location.href = themeLink; }, 2500);
+      setTimeout(() => { window.location.href = themeLink; }, 1200);
     }
     wasPaid.current = paid;
   };
@@ -110,7 +115,7 @@ export function BookingPayment({ code }: { code: string }) {
       {confirmed || received ? <><p role="status">{confirmed ? "Seu sinal foi confirmado e a decoração está reservada para sua festa." : "O pagamento foi registrado. A equipe precisa conferir a disponibilidade antes de confirmar a reserva."}</p>
         {redirecting && <p className={styles.polling} role="status"><span aria-hidden="true" />Abrindo o WhatsApp para você enviar o tema e o nome…</p>}
         <a className={styles.whatsapp} href={themeLink} target="_blank" rel="noopener">Enviar tema e personalização pelo WhatsApp</a>
-        {booking.balance_token && booking.status !== "fully_paid" && booking.balance_payment_status !== "paid" && <><a className="button-primary" href={`/reserva/${code}/restante?t=${booking.balance_token}`}>Pagar restante agora</a><p>Guarde este link: você pode pagar o restante de {money(booking.balance_cents)} por ele até a data da festa.</p></>}</> : booking.attempt_in_progress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
+        {booking.balance_token && booking.status !== "fully_paid" && booking.balance_payment_status !== "paid" && <><Link className="button-primary" href={`/reserva/${code}/restante?t=${booking.balance_token}`}>Pagar restante agora</Link><p>Guarde este link: você pode pagar o restante de {money(booking.balance_cents)} por ele até a data da festa.</p></>}</> : booking.attempt_in_progress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
         <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || booking.attempt_in_progress} onClick={() => { setCardOpened(true); setMethod("card"); }}>Cartão</button></div>
         {method === "pix" && (booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Sinal: <strong>{money(booking.deposit_cents)}</strong></p>
           {/* Provider PNG data is validated server-side, never a remote arbitrary image URL. */}
