@@ -10,7 +10,10 @@ import { graphConfig, sendBuiltTemplate, sendWhatsAppTemplate, type BuiltTemplat
 // Mensagens automáticas da reserva com os modelos aprovados na Meta.
 // Botões: pagamento -> /pagar/{código-token}; consulta -> /reserva/{código-token};
 // admin -> /admin/reservas/{código}. Cada envio tem chave idempotente própria.
-export type BookingEvent = "BOOKING_CREATED" | "DEPOSIT_CONFIRMED" | "BALANCE_PAID" | "PAYMENT_FAILED" | "BALANCE_REMINDER" | "BALANCE_DUE_TODAY";
+export type BookingEvent = "BOOKING_CREATED" | "DEPOSIT_CONFIRMED" | "BALANCE_PAID" | "PAYMENT_FAILED" | "BALANCE_REMINDER" | "BALANCE_DUE_TODAY" | "PICKUP_REMINDER";
+type DueEvent = "BALANCE_REMINDER" | "BALANCE_DUE_TODAY" | "PICKUP_REMINDER";
+// Endereço de retirada informado no aviso da véspera.
+export const PICKUP_ADDRESS = "Rua Maria Osório Nogueira, 638 - Jacareí/SP, CEP 12312-310";
 export type NotificationContext = {
   booking_id: string; code: string; status: string; event_date: string; balance_due_date: string | null;
   total_cents: string | number; deposit_cents: string | number; balance_cents: string | number; items: string | null;
@@ -58,6 +61,9 @@ export function customerMessage(event: BookingEvent, ctx: NotificationContext, e
     case "BALANCE_DUE_TODAY":
       if (!balanceOpen) return null;
       return { event, extra: extra.today ?? "", template: template("zaya_saldo_vence_hoje", [header(ctx.customer_name), body([brl(ctx.balance_cents), ctx.code]), button(0, ref)]) };
+    case "PICKUP_REMINDER":
+      if (ctx.payment_status !== "paid" || !["confirmed", "balance_pending", "fully_paid"].includes(ctx.status)) return null;
+      return { event, extra: extra.today ?? "", template: template("zaya_retirada_vespera", [header(ctx.customer_name), body([clean(ctx.items), dateBR(ctx.event_date), PICKUP_ADDRESS, ctx.code]), button(0, ref)]) };
     default: return null;
   }
 }
@@ -70,14 +76,14 @@ async function loadContext(code: string): Promise<NotificationContext | null> {
   const { data, error } = await (db.rpc as unknown as (name: string, args: Record<string, Json>) => Promise<{ data: Json; error: unknown }>)("notification_context", { p_key: gateway, p_code: code });
   return error || !data || typeof data !== "object" || Array.isArray(data) ? null : data as unknown as NotificationContext;
 }
-export async function dueReminders(): Promise<{ code: string; event: "BALANCE_REMINDER" | "BALANCE_DUE_TODAY" }[]> {
+export async function dueReminders(): Promise<{ code: string; event: DueEvent }[]> {
   const gateway = process.env.ZAYA_COMMERCE_GATEWAY_KEY;
   if (!gateway || !/^[a-f0-9]{64}$/.test(gateway)) throw new Error("Notification storage unavailable");
   const { url, publishableKey } = getSupabaseConfig();
   const db = createClient<Database>(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const { data, error } = await (db.rpc as unknown as (name: string, args: Record<string, Json>) => Promise<{ data: Json; error: unknown }>)("notification_due", { p_key: gateway });
   if (error || !Array.isArray(data)) throw new Error("Notification storage unavailable");
-  return data.filter((row): row is { code: string; event: "BALANCE_REMINDER" | "BALANCE_DUE_TODAY" } => !!row && typeof row === "object" && !Array.isArray(row) && typeof row.code === "string" && /^ZF-[0-9]{6,30}$/.test(row.code) && (row.event === "BALANCE_REMINDER" || row.event === "BALANCE_DUE_TODAY"));
+  return data.filter((row): row is { code: string; event: DueEvent } => !!row && typeof row === "object" && !Array.isArray(row) && typeof row.code === "string" && /^ZF-[0-9]{6,30}$/.test(row.code) && (row.event === "BALANCE_REMINDER" || row.event === "BALANCE_DUE_TODAY" || row.event === "PICKUP_REMINDER"));
 }
 
 export async function notifyBooking(code: string, event: BookingEvent, extra: Extra = {}, dependencies: Dependencies = {}) {

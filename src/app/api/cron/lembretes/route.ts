@@ -4,7 +4,7 @@ import { recoveryResponse } from "@/lib/admin/recovery-http";
 import { dueReminders, notifyBooking } from "@/lib/notifications/customer";
 export const runtime = "nodejs";
 export const maxDuration = 60;
-// Lembretes diários do restante (3 dias antes do prazo e no dia), chamados pelo Cron da Vercel.
+// Lembretes diários: restante (3 dias antes do prazo e no dia) e aviso de retirada na véspera da festa. Cron da Vercel.
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET, header = request.headers.get("authorization") ?? "";
   const digest = (value: string) => createHash("sha256").update(value).digest();
