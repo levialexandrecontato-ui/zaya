@@ -9,7 +9,7 @@ export function PickupInfo({ compact = false }: { compact?: boolean }) {
       <li><CalendarCheck size={20} aria-hidden="true" /><span><strong>Retirada no dia da festa</strong>Horário combinado com a gente pelo WhatsApp.</span></li>
       <li><RotateCcw size={20} aria-hidden="true" /><span><strong>Devolução em até 1 dia</strong>No dia seguinte à festa, no mesmo endereço.</span></li>
       <li><MapPin size={20} aria-hidden="true" /><span><strong>{PICKUP_ADDRESS_LINE}</strong><a href={MAPS_LINK} target="_blank" rel="noopener">Ver no mapa</a></span></li>
-      <li><Wallet size={20} aria-hidden="true" /><span><strong>50% agora, 50% depois</strong>O restante até 10 dias antes da festa, pelo link no WhatsApp.</span></li>
+      <li><Wallet size={20} aria-hidden="true" /><span><strong>50% agora, 50% depois</strong>O restante até o dia da festa, pelo link no WhatsApp.</span></li>
     </ul>
   </div>;
 }
