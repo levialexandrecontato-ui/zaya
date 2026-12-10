@@ -16,7 +16,7 @@ try{
  await db.exec("update public.booking_settings set pickup_day_offset=0,pickup_time='09:00',return_day_offset=1,return_time='09:00'");
  const cat=await id("insert into public.categories(name,slug) values('Avisos','avisos')");
  const products=[];
- for(let i=0;i<4;i++){
+ for(let i=0;i<5;i++){
   const unit=await id("insert into public.inventory_items(name,internal_code) values($1,$2)",['Aviso '+i,'LOCAL-MSG-0'+i]);
   const combo=await id("insert into public.combos(name,slug,price_cents) values($1,$2,201)",['Aviso '+i,'aviso-'+i]);
   await db.query('insert into public.combo_items(combo_id,inventory_item_id) values($1,$2)',[combo,unit]);
@@ -40,7 +40,8 @@ try{
   await command('reconcile',{attempt_id:prepared.attempt_id,order_id:order,payment_id:'PAYLOCALMSG'+String(seq).padStart(11,'0'),external_reference:prepared.attempt_id,amount_cents:prepared.amount_cents,paid_cents:prepared.amount_cents,state:'paid',provider_status:'processed',provider_detail:'accredited',method:'pix',method_type:'bank_transfer'});
  };
  const reminder=await book(products[0],plusDays(13)),dueToday=await book(products[1],plusDays(10)),unpaid=await book(products[2],plusDays(13)),settled=await book(products[3],plusDays(13));
- for(const row of [reminder,dueToday,settled])await pay(row);
+ const tomorrow=await book(products[4],plusDays(1));
+ for(const row of [reminder,dueToday,settled,tomorrow])await pay(row);
  await pay(settled,'balance');
 
  await check('notification_context needs the gateway key and returns only what the messages need',async()=>{
@@ -55,7 +56,8 @@ try{
  await check('notification_due lists 3-days-before and due-today balances only for paid deposits with open balance',async()=>{
   await denied(()=>rpc('notification_due','0'.repeat(64)),'42501');
   const due=await rpc('notification_due',key);
-  assert.deepEqual(due.map(r=>r.code+':'+r.event).sort(),[reminder.code+':BALANCE_REMINDER',dueToday.code+':BALANCE_DUE_TODAY'].sort());
+  assert.deepEqual(due.filter(r=>r.event!=='PICKUP_REMINDER'&&r.code!==tomorrow.code).map(r=>r.code+':'+r.event).sort(),[reminder.code+':BALANCE_REMINDER',dueToday.code+':BALANCE_DUE_TODAY'].sort());
+  assert.deepEqual(due.filter(r=>r.event==='PICKUP_REMINDER').map(r=>r.code),[tomorrow.code]);
   assert.ok(!due.some(r=>r.code===unpaid.code||r.code===settled.code));
  });
  await check('booking_personalization_set saves theme/name only through the gateway and only while the booking is open',async()=>{
@@ -70,7 +72,7 @@ try{
  });
  await check('Notification log accepts the new customer events and still rejects unknown ones',async()=>{
   const ctx=await rpc('notification_context',key,reminder.code);
-  for(const event of ['CUSTOMER_DEPOSIT_CONFIRMED','BALANCE_PAID','PAYMENT_FAILED','BALANCE_REMINDER','BALANCE_DUE_TODAY','DEPOSIT_CONFIRMED']){
+  for(const event of ['CUSTOMER_DEPOSIT_CONFIRMED','BALANCE_PAID','PAYMENT_FAILED','BALANCE_REMINDER','BALANCE_DUE_TODAY','DEPOSIT_CONFIRMED','PICKUP_REMINDER']){
    const result=await rpc('meta_notification_command',key,'prepare',{booking_id:ctx.booking_id,recipient:'+5511998765432',template:'zaya_reserva_confirmada',language:'pt_BR',event,idempotency_key:randomBytes(32).toString('hex'),payload_hash:randomBytes(32).toString('hex')});
    assert.equal(result.prepared,true);
   }
@@ -90,6 +92,9 @@ try{
   assert.deepEqual(params(customerMessage('BALANCE_REMINDER',base).template),['header=Maria','body=R$ 200,00|ZF-000123|10/12/2026','button0='+ref]);
   assert.deepEqual(params(customerMessage('BALANCE_DUE_TODAY',base).template),['header=Maria','body=R$ 200,00|ZF-000123','button0='+ref]);
   assert.equal(customerMessage('BALANCE_DUE_TODAY',base).template.name,'zaya_saldo_vence_hoje');
+  assert.equal(customerMessage('PICKUP_REMINDER',base).template.name,'zaya_retirada_vespera');
+  assert.deepEqual(params(customerMessage('PICKUP_REMINDER',base).template),['header=Maria','body=Kit Prata|20/12/2026|Rua Maria Osório Nogueira, 638 - Jacareí/SP, CEP 12312-310|ZF-000123','button0='+ref]);
+  assert.equal(customerMessage('PICKUP_REMINDER',{...base,payment_status:'pending'}),null);
  });
  await check('Messages are skipped when the booking state no longer fits the event',async()=>{
   assert.equal(customerMessage('DEPOSIT_CONFIRMED',{...base,payment_status:'pending',status:'pending_payment'}),null);
