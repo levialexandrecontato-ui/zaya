@@ -51,6 +51,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   function addComposition(id:string){addItem(id);}
   function change(id: string,quantity: number) { setItems(previous => previous.flatMap(i => i.product_id!==id ? [i] : quantity>0 ? [{ ...i,quantity: Math.min(99,quantity) }] : [])); }
   const quoted = new Map(quote?.items.map(i => [i.product_id,i]) || []);
+  // Sugestões: tudo da categoria "Adicionais" que ainda não está no carrinho.
+  const [addons,setAddons] = useState<{ id: string; name: string; slug: string; price: number; image: string | null; description: string }[] | null>(null);
+  const loadingAddons = useRef(false);
+  useEffect(() => {
+    if (!open || addons || loadingAddons.current) return;
+    loadingAddons.current = true;
+    fetch("/api/adicionais").then(r => r.ok ? r.json() : { items: [] }).then(data => setAddons(Array.isArray(data.items) ? data.items : [])).catch(() => setAddons([])).finally(() => { loadingAddons.current = false; });
+  },[open,addons]);
+  const suggestions = (addons || []).filter(a => !items.some(i => i.product_id===a.id));
   return <CartContext.Provider value={{ items,openCart: () => setOpen(true),addItem,addComposition,check }}>{children}
     <Dialog open={open} onClose={() => setOpen(false)} title="Sua festa, no carrinho" className="cart-drawer">
       {!items.length ? <div className="cart-empty"><ShoppingBag size={36} /><p>Escolha uma decoração para começar a sua festa.</p><Link className="button-primary" href="/#decoracoes" onClick={() => setOpen(false)}>Explorar decorações</Link></div> : <>
@@ -62,6 +71,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
             {value && value.status !== "AVAILABLE" && <p className="commerce-message">{itemMessages[value.status]}</p>}
             <div className="quantity-controls"><span className="quantity-pill"><button className="icon-button" aria-label="Diminuir quantidade" onClick={() => change(item.product_id,item.quantity-1)}><Minus size={16}/></button><output aria-label="Quantidade">{item.quantity}</output><button className="icon-button" aria-label="Aumentar quantidade" onClick={() => change(item.product_id,item.quantity+1)}><Plus size={16}/></button></span><button className="icon-button cart-remove" aria-label="Remover decoração" onClick={() => change(item.product_id,0)}><Trash2 size={17}/></button></div>
           </div></li>; })}</ul>
+        {suggestions.length>0 && <section className="cart-upsell" aria-label="Adicionais sugeridos"><h3>Que tal completar sua festa?</h3><ul>{suggestions.map(a => <li key={a.id}>
+          <span className="cart-upsell-thumb">{a.image ? <Image src={a.image} alt="" fill sizes="56px" /> : <ShoppingBag size={20} />}</span>
+          <span className="cart-upsell-info"><strong>{a.name}</strong><small>+ {money(Math.round(a.price*100))}</small></span>
+          <button type="button" className="cart-upsell-add" onClick={() => addItem(a.id)} aria-label={`Adicionar ${a.name}`}><Plus size={16} />Adicionar</button></li>)}</ul></section>}
         {error && <p role="alert" className="commerce-message">{error}</p>}
         {!quote && !error && chosenDate && <div className="cart-summary" aria-busy="true"><span className="skeleton" style={{ height: 16 }} /><span className="skeleton" style={{ height: 16 }} /><span className="skeleton" style={{ height: 22, width: "60%" }} /></div>}
         {quote?.total_cents != null && <div className="cart-summary"><div><span>Valor da locação</span><strong>{money(quote.total_cents)}</strong></div><div><span>Restante (depois)</span><strong>{money(quote.balance_cents || 0)}</strong></div><div className="cart-summary-total"><span>Sinal hoje ({quote.deposit_percentage}%)</span><strong>{money(quote.deposit_cents || 0)}</strong></div></div>}

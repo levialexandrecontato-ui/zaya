@@ -1,15 +1,16 @@
-import Image from "next/image";
+import { Heart, Quote } from "lucide-react";
 
-export type CustomerStory = { id: string; customer: string; quote: string; photo?: { src: string; alt: string } };
+export type CustomerStory = { id: string; customer: string; quote: string };
 
-// Supply only published, consented customer content. Empty data produces no section.
+// Só avaliações publicadas no admin. Sem avaliações, a seção não aparece.
 export function CustomerStories({ stories }: { stories: CustomerStory[] }) {
   if (!stories.length) return null;
-  return <section className="customer-stories container" aria-labelledby="customer-stories-title">
-    <h2 id="customer-stories-title">Momentos com Zaya</h2>
-    {stories.map(story => <figure key={story.id}>
-      {story.photo && <Image src={story.photo.src} alt={story.photo.alt} width={480} height={320} />}
-      <blockquote>{story.quote}</blockquote><figcaption>{story.customer}</figcaption>
-    </figure>)}
+  return <section className="customer-stories" aria-labelledby="customer-stories-title">
+    <div className="container"><p className="eyebrow">Avaliações</p><h2 id="customer-stories-title">Quem alugou, amou</h2></div>
+    <div className="stories-track">{stories.map(story => <figure key={story.id} className="story-card">
+      <Quote className="story-mark" size={26} aria-hidden="true" />
+      <blockquote>{story.quote}</blockquote>
+      <figcaption><Heart size={15} aria-hidden="true" fill="currentColor" />{story.customer}</figcaption>
+    </figure>)}</div>
   </section>;
 }

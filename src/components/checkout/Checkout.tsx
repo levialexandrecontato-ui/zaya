@@ -9,6 +9,7 @@ import type { CardArtifact, CheckoutBooking } from "@/lib/checkout/types";
 import { CardPayment, CardPaymentBoundary } from "./CardPayment";
 import styles from "./checkout.module.css";
 import { Logo } from "@/components/Logo";
+import { PickupInfo } from "@/components/RentalInfo";
 import { whatsappLink } from "@/lib/contact";
 async function request(path: string, body?: object, headers?: Record<string, string>) {
   const response = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", headers: { "Content-Type": "application/json", ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -26,7 +27,10 @@ export function Checkout() {
     const customer: Record<string, unknown> = Object.fromEntries(["full_name", "email", "phone_e164", "cpf"].map(k => [k, form.get(k)]));
     if (address) customer.address = Object.fromEntries(["postal_code", "street", "number", "complement", "neighborhood", "city", "state"].map(k => [k, form.get(k)]));
     setBusy(true); setError("");
-    try { const result = await request("/api/cart/bookings", { items, date: chosenDate, customer }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); } router.push(`/reserva/${result.code}`); }
+    const personalization = { theme: String(form.get("theme") ?? ""), honoree: String(form.get("honoree") ?? "") };
+    try { const result = await request("/api/cart/bookings", { items, date: chosenDate, customer, personalization }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); }
+      if (result.personalization_saved) { try { sessionStorage.setItem(`zaya-tema-${result.code}`, "1"); } catch { /* sem armazenamento */ } }
+      router.push(`/reserva/${result.code}`, { transitionTypes: ["nav-forward"] }); }
     catch (failure) { setError(failure instanceof Error ? failure.message : "Confira os dados e tente novamente."); } finally { setBusy(false); }
   }
   const ready = quote && ["AVAILABLE", "HELD"].includes(quote.status);
@@ -35,7 +39,13 @@ export function Checkout() {
       <h2>{step === "summary" ? "Confira sua festa" : "Seus dados"}</h2><p>Data da festa: {new Date(`${chosenDate}T12:00:00`).toLocaleDateString("pt-BR")}</p>
       {quote && <><ul className={styles.items}>{quote.items.map(item => <li key={item.product_id}><span>{item.name}</span><strong>{item.price_cents !== null && money(item.price_cents)}</strong></li>)}</ul><BookingSummary booking={{ total_cents: quote.total_cents ?? 0, deposit_cents: quote.deposit_cents ?? 0, balance_cents: quote.balance_cents ?? 0 }} /></>}
       <p>Nesta etapa você paga somente o sinal de 50%. O restante não será cobrado agora.</p>
+      {step === "summary" && <PickupInfo compact />}
       {step === "summary" ? <button className="button-primary" disabled={!ready} onClick={() => setStep("data")}>Continuar para meus dados</button> : <form onSubmit={create} className={styles.form}>
+        <fieldset className={styles.personal}><legend>Personalização da festa</legend>
+          <label>Tema da festa<input name="theme" required minLength={2} maxLength={120} placeholder="Ex.: Stitch, Safari, Princesas" autoComplete="off" /></label>
+          <label>Nome e idade do aniversariante <small>(opcional)</small><input name="honoree" maxLength={120} placeholder="Ex.: Helena, 5 anos" autoComplete="off" /></label>
+          <p>Usamos essas informações no painel e na papelaria personalizada. Se quiser, depois do pagamento você também pode mandar fotos de referência pelo WhatsApp.</p>
+        </fieldset>
         <label>Nome completo<input name="full_name" required minLength={3} maxLength={200} autoComplete="name" /></label><label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
         <label>WhatsApp<input name="phone_e164" type="tel" required maxLength={30} autoComplete="tel" /></label><label>CPF<input name="cpf" required inputMode="numeric" maxLength={14} /></label>
         <p>Com estes dados criamos sua conta automaticamente. Depois é só entrar em <strong>Minha conta</strong> com CPF, e-mail ou WhatsApp e um código enviado no seu WhatsApp.</p>
@@ -70,6 +80,8 @@ export function BookingPayment({ code }: { code: string }) {
   // Quando o sinal é confirmado nesta tela, leva o cliente ao WhatsApp para
   // mandar o tema e o nome (uma vez por reserva; o botão continua na tela).
   const wasPaid = useRef<boolean | null>(null), [redirecting, setRedirecting] = useState(false);
+  // Só aparece depois que a reserva carrega no navegador, então ler o sessionStorage aqui é seguro.
+  const [themeSaved] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem(`zaya-tema-${code}`) === "1"; } catch { return false; } });
   const themeLink = whatsappLink(`Olá! Fiz minha locação pelo site da Zaya Fest (reserva ${code}) e gostaria de enviar minhas informações para a personalização: tema e nome.`);
   const track = (value: CheckoutBooking) => {
     const paid = value.payment_status === "paid";
@@ -79,7 +91,8 @@ export function BookingPayment({ code }: { code: string }) {
     // enquanto a pessoa paga no app do banco, ainda redireciona ao voltar.
     if (!paid) save(`zaya-aguardando-${code}`);
     const sawPending = wasPaid.current === false || read(`zaya-aguardando-${code}`);
-    if (paid && sawPending && !read(`zaya-whatsapp-${code}`)) {
+    // Se o tema e o nome já foram informados no site, não precisa abrir o WhatsApp.
+    if (paid && sawPending && !read(`zaya-whatsapp-${code}`) && !read(`zaya-tema-${code}`)) {
       save(`zaya-whatsapp-${code}`);
       setRedirecting(true);
       setTimeout(() => { window.location.href = themeLink; }, 1200);
@@ -114,7 +127,7 @@ export function BookingPayment({ code }: { code: string }) {
       {booking.exception && <p role="status" className={styles.alert}>Sua reserva precisa de uma conferência da equipe. Aguarde a análise antes de fazer outro pagamento.</p>}
       {confirmed || received ? <><p role="status">{confirmed ? "Seu sinal foi confirmado e a decoração está reservada para sua festa." : "O pagamento foi registrado. A equipe precisa conferir a disponibilidade antes de confirmar a reserva."}</p>
         {redirecting && <p className={styles.polling} role="status"><span aria-hidden="true" />Abrindo o WhatsApp para você enviar o tema e o nome…</p>}
-        <a className={styles.whatsapp} href={themeLink} target="_blank" rel="noopener">Enviar tema e personalização pelo WhatsApp</a>
+        <a className={styles.whatsapp} href={themeLink} target="_blank" rel="noopener">{themeSaved ? "Enviar fotos de referência pelo WhatsApp (opcional)" : "Enviar tema e personalização pelo WhatsApp"}</a>
         {booking.balance_token && booking.status !== "fully_paid" && booking.balance_payment_status !== "paid" && <><Link className="button-primary" href={`/reserva/${code}/restante?t=${booking.balance_token}`}>Pagar restante agora</Link><p>Guarde este link: você pode pagar o restante de {money(booking.balance_cents)} por ele até a data da festa.</p></>}</> : booking.attempt_in_progress && !booking.pix ? <p role="status">Estamos verificando seu pagamento. Consulte o estado antes de fazer outra tentativa.</p> : <>
         <div className={styles.methods} aria-label="Meio de pagamento"><button type="button" aria-pressed={method === "pix"} disabled={busy || booking.attempt_in_progress} onClick={() => setMethod("pix")}>Pix</button><button type="button" aria-pressed={method === "card"} disabled={busy || booking.attempt_in_progress} onClick={() => { setCardOpened(true); setMethod("card"); }}>Cartão</button></div>
         {method === "pix" && (booking.pix ? <div className={styles.pix}><h2>Aguardando pagamento</h2><p>Sinal: <strong>{money(booking.deposit_cents)}</strong></p>

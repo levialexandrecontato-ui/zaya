@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "./access";
 import { publicCodePattern } from "../notifications/templates";
 import { maskPhone } from "../notifications/phone";
@@ -128,9 +129,12 @@ export async function reservationDetail(code: string) {
   const entityIds = [b.id, ...items.data!.map(i => i.id), ...payments.data!.map(p => p.id)];
   const audit = await db.from("audit_logs").select("action,entity_type,metadata,actor_type,created_at").in("entity_id", entityIds).order("created_at", { ascending: false }).limit(100);
   if (audit.error) return { kind: "unavailable" as const };
+  // Tema e nome informados no site (tabela nova, fora dos tipos gerados).
+  const personal = await (db as unknown as SupabaseClient).from("booking_personalizations").select("theme,honoree").eq("booking_id", b.id).maybeSingle();
+  const personalization = personal.error || !personal.data ? null : personal.data as { theme: string; honoree: string | null };
   const exception = await db.rpc("admin_checkout_exception", { p_code: code });
   if (exception.error) return { kind: "unavailable" as const };
   const operational = exception.data && typeof exception.data === "object" && !Array.isArray(exception.data) && typeof exception.data.key === "string" ? exception.data.key : null;
   // Explicitly select operational fields; internal UUIDs never become route keys/UI output.
-  return { kind: "ok" as const, operational, booking: { code: b.public_code, status: reservationStatus(b.status), statusKey: b.status as string, eventDate: b.event_date, total: b.total_cents, deposit: b.deposit_cents, balance: b.balance_cents, balanceDue: b.balance_due_date, createdAt: b.created_at, confirmedAt: b.confirmed_at, start: b.start_at, end: b.end_at }, customer: customer.data, addresses: addresses.data!, items: items.data!.map(item => ({ name_snapshot: item.name_snapshot, quantity: item.quantity, unit_price_cents: item.unit_price_cents, total_cents: item.total_cents })), payments: payments.data!.map(p => ({ type: p.type, amount_cents: p.amount_cents, status: p.status, provider: p.provider, created_at: p.created_at, paid_at: p.paid_at })), history: history.data!, audit: audit.data!, financial: financialStatus(payments.data!) };
+  return { kind: "ok" as const, operational, personalization, booking: { code: b.public_code, status: reservationStatus(b.status), statusKey: b.status as string, eventDate: b.event_date, total: b.total_cents, deposit: b.deposit_cents, balance: b.balance_cents, balanceDue: b.balance_due_date, createdAt: b.created_at, confirmedAt: b.confirmed_at, start: b.start_at, end: b.end_at }, customer: customer.data, addresses: addresses.data!, items: items.data!.map(item => ({ name_snapshot: item.name_snapshot, quantity: item.quantity, unit_price_cents: item.unit_price_cents, total_cents: item.total_cents })), payments: payments.data!.map(p => ({ type: p.type, amount_cents: p.amount_cents, status: p.status, provider: p.provider, created_at: p.created_at, paid_at: p.paid_at })), history: history.data!, audit: audit.data!, financial: financialStatus(payments.data!) };
 }

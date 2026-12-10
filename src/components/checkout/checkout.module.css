@@ -7,3 +7,4 @@
 .polling span { width: 10px; height: 10px; border-radius: 50%; background: var(--green); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .polling span { animation: none; } }
+.form .personal{background:#fff;border-color:#e9b9a0}.form .personal legend{font-weight:700;padding:0 6px}.form .personal small{font-weight:400;opacity:.7}

@@ -4,7 +4,7 @@ const steps = [
   { title: "Escolha seu kit", text: "Encontre a decoração que combina com a sua festa." },
   { title: "Reserve a data", text: "Escolha o dia da comemoração." },
   { title: "Pague o sinal", text: "Pix ou cartão, direto pelo site." },
-  { title: "Retire e comemore", text: "Mande o tema pelo WhatsApp e receba as instruções." },
+  { title: "Retire e comemore", text: "Retire no dia da festa e devolva em até 1 dia." },
 ];
 
 export function HowItWorks() {

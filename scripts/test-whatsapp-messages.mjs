@@ -58,6 +58,16 @@ try{
   assert.deepEqual(due.map(r=>r.code+':'+r.event).sort(),[reminder.code+':BALANCE_REMINDER',dueToday.code+':BALANCE_DUE_TODAY'].sort());
   assert.ok(!due.some(r=>r.code===unpaid.code||r.code===settled.code));
  });
+ await check('booking_personalization_set saves theme/name only through the gateway and only while the booking is open',async()=>{
+  await denied(()=>rpc('booking_personalization_set','0'.repeat(64),unpaid.code,'Stitch','Helena, 5 anos'),'42501');
+  await denied(()=>asRole(db,'authenticated',{},()=>db.query('select public.booking_personalization_set($1,$2,$3,$4)',[key,unpaid.code,'Stitch',null])),'42501');
+  await denied(()=>rpc('booking_personalization_set',key,unpaid.code,' ','x'),'22023');
+  assert.deepEqual(await rpc('booking_personalization_set',key,unpaid.code,'  Stitch  ','Helena, 5 anos'),{saved:true});
+  const row=await one('select p.theme,p.honoree from public.booking_personalizations p join public.bookings b on b.id=p.booking_id where b.public_code=$1',[unpaid.code]);
+  assert.deepEqual(row,{theme:'Stitch',honoree:'Helena, 5 anos'});
+  await denied(()=>rpc('booking_personalization_set',key,reminder.code,'Safari',null),'22023');
+  await denied(()=>asRole(db,'anon',{},()=>db.query('select * from public.booking_personalizations')),'42501');
+ });
  await check('Notification log accepts the new customer events and still rejects unknown ones',async()=>{
   const ctx=await rpc('notification_context',key,reminder.code);
   for(const event of ['CUSTOMER_DEPOSIT_CONFIRMED','BALANCE_PAID','PAYMENT_FAILED','BALANCE_REMINDER','BALANCE_DUE_TODAY','DEPOSIT_CONFIRMED']){
