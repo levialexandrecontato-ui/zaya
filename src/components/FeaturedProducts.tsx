@@ -16,13 +16,13 @@ export function ProductCard({ product, items = [], index = 0, total = 1 }: { pro
   const photo = product.photos[0];
   const count = itemCount(items);
   return <article className="product-card" data-category-id={product.categoryId} id={`produto-${product.id}`}>
-    <Link className="product-photo" href={`/decoracoes/${product.slug}`} aria-label={`Ver detalhes de ${product.name}`}>
+    <Link className="product-photo" href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]} aria-label={`Ver detalhes de ${product.name}`}>
       {photo ? <ViewTransition name={`kit-${product.id}`} share="kit-photo" default="none"><Image src={photo.src} alt={photo.altText} fill sizes="(max-width: 767px) 80vw, 360px" /></ViewTransition> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={56} /></span>}
     </Link>
     {count > 1 && <span className="product-badge glass-dark">{count} itens</span>}
     <div className="product-copy">
       {total > 1 && <span className="product-dots" aria-hidden="true">{Array.from({ length: Math.min(total, 7) }, (_, i) => <i key={i} data-active={i === Math.min(index, 6) || undefined} />)}</span>}
-      <div className="product-title"><h3><Link href={`/decoracoes/${product.slug}`}>{product.name}</Link></h3><span className="product-price glass-dark">{formatPrice(product.price)}</span></div>
+      <div className="product-title"><h3><Link href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]}>{product.name}</Link></h3><span className="product-price glass-dark">{formatPrice(product.price)}</span></div>
       <p className="product-description">{product.description}</p>
       {kitTags(items).length > 0 && <ul className="product-tags">{kitTags(items).map(tag => <li key={tag} className="glass-dark">{tag}</li>)}</ul>}
       <button type="button" className="product-add" onClick={() => addItem(product.id)}>Adicionar ao carrinho</button>
