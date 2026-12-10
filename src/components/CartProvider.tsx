@@ -35,10 +35,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   // Sem limite de locações: um toque guarda o pedido e já leva aos dados.
   async function proceed() {
-    if (quote?.status === "HELD") { setOpen(false); router.push("/checkout"); return; }
+    if (quote?.status === "HELD") { setOpen(false); router.push("/checkout", { transitionTypes: ["nav-forward"] }); return; }
     if (quote?.status === "HOLD_EXPIRED" && !(await refresh("validate"))) return;
     const value = await refresh(quote?.items.some(i => i.status==="PRICE_CHANGED") ? "acknowledge" : "hold");
-    if (value?.status === "HELD") { setOpen(false); router.push("/checkout"); }
+    if (value?.status === "HELD") { setOpen(false); router.push("/checkout", { transitionTypes: ["nav-forward"] }); }
     else if (value) { await refresh(); setError("Não foi possível continuar agora. Toque em continuar de novo; se persistir, recarregue a página."); }
   }
   useEffect(() => {if (!open) return;const tracker = generation.current;const current = ++tracker.value;

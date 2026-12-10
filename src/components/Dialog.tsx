@@ -18,11 +18,16 @@ export function Dialog({ open, onClose, title, children, className = "" }: {
         dialog.showModal();
         // O foco vai para a própria janela (não para o X), sem anel de contorno ao abrir pelo toque.
         dialog.focus({ preventScroll: true });
+        // Calcula o estilo "fechado" antes de abrir, para a entrada sempre animar.
+        dialog.dataset.state = "closed";
+        void dialog.getBoundingClientRect();
       }
-      requestAnimationFrame(() => { dialog.dataset.state = "open"; });
+      dialog.dataset.state = "open";
     } else if (dialog.open) {
       dialog.dataset.state = "closed";
-      const timer = setTimeout(() => dialog.close(), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
+      // Espera a animação de saída terminar (o carrinho desliza mais devagar que as janelas).
+      const longest = Math.max(0, ...getComputedStyle(dialog).transitionDuration.split(",").map(v => parseFloat(v) * (v.trim().endsWith("ms") ? 1 : 1000)));
+      const timer = setTimeout(() => dialog.close(), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : longest + 20);
       return () => clearTimeout(timer);
     }
   }, [open]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, useLayoutEffect } from "react";
 import { ArrowRight, Search, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import { DateSelector } from "./DateSelector";
@@ -38,11 +38,20 @@ export function Header({ products = [] }: { products?: Product[] }) {
       menuButton.current?.focus({ preventScroll: true });
     }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
   }, []);
+  const layer = useRef<HTMLDivElement>(null);
+  const opening = useRef(false);
   const openMenu = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    opening.current = true;
     setMenuPresent(true);
-    setMenu(true);
   };
+  // Mostra a camada já "fechada" e só então abre, para o menu deslizar em vez de aparecer de uma vez.
+  useLayoutEffect(() => {
+    if (!menuPresent || !opening.current) return;
+    opening.current = false;
+    void layer.current?.getBoundingClientRect();
+    setMenu(true);
+  }, [menuPresent]);
   useEffect(() => {
     if (!menuPresent) return;
     const releaseScroll = lockBodyScroll();
@@ -114,7 +123,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
       <button className="icon-button cart-button mobile-cart" aria-label={`Abrir carrinho${count ? `, ${count} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{count>0 && <span className="cart-badge">{count}</span>}</button>
       <button ref={menuButton} className="icon-button menu-toggle" aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => menu ? closeMenu() : openMenu()}><span className="hamburger" aria-hidden="true"><span /><span /><span /></span></button>
     </div>
-    <div className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
+    <div ref={layer} className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
       <div className="mobile-menu-overlay" onClick={closeMenu} aria-hidden="true" />
       <div className="mobile-menu-panel" inert={!menu} tabIndex={-1}>
         <MobileMenu close={closeMenu} go={go} />
@@ -124,7 +133,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
     <Dialog open={search} onClose={() => setSearch(false)} title="Encontre sua decoração">
       <label htmlFor="decoration-search">Qual tema você procura?</label>
       <input autoComplete="off" id="decoration-search" placeholder="Marie, Stitch, 15 Anos…" type="search" value={query} onChange={event => setQuery(event.target.value)} />
-      <div className="search-results" aria-live="polite">{matches.length ? matches.map(product => <Link key={product.id} href={`/decoracoes/${product.slug}`} onClick={() => setSearch(false)}>{product.name}<ArrowRight size={19} /></Link>) : <p>Nenhum kit encontrado. Experimente outro tema.</p>}</div>
+      <div className="search-results" aria-live="polite">{matches.length ? matches.map(product => <Link key={product.id} href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]} onClick={() => setSearch(false)}>{product.name}<ArrowRight size={19} /></Link>) : <p>Nenhum kit encontrado. Experimente outro tema.</p>}</div>
     </Dialog>
   </header>
   </>;
