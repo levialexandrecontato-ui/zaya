@@ -8,7 +8,8 @@ import { AboutSection } from "@/components/AboutSection";
 import { FinalCTA } from "@/components/FinalCTA";
 import { Footer } from "@/components/Footer";
 import { SectionMotion } from "@/components/SectionMotion";
-import { getCatalog, getCatalogComponents } from "@/lib/catalog/data";
+import { getCatalog, getCatalogComponents, getTestimonials } from "@/lib/catalog/data";
+import { RentalRules } from "@/components/RentalInfo";
 import { AvailabilityCTA } from "@/components/AvailabilityCTA";
 import { PaymentNote } from "@/components/PaymentNote";
 import { CustomerStories } from "@/components/CustomerStories";
@@ -21,8 +22,8 @@ export default async function Home() {
   // Falha do banco: não guarda a página de erro no cache (mantém a última boa).
   if (catalog.error) await connection();
   const live = catalog.products.filter(p => p.isActive);
-  const components = catalog.error ? {} : await getCatalogComponents(live);
+  const [components, stories] = await Promise.all([catalog.error ? {} : getCatalogComponents(live), getTestimonials()]);
   // Destaque: o kit mais completo com foto (Kit Luxo), senão o primeiro com foto.
   const spotlight = live.find(p => p.slug === "kit-luxo" && p.photos.length) ?? live.find(p => p.isFeatured && p.photos.length);
-  return <><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={[]} /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><FloatingContacts /></>;
+  return <><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={stories} /><RentalRules /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><FloatingContacts /></>;
 }

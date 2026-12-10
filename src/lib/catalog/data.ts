@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import type { Database } from "@/lib/supabase/database.types";
 import { catalogImage } from "./images";
@@ -42,3 +42,13 @@ export async function getCatalogComponents(products: { id: string }[]): Promise<
   }));
   return Object.fromEntries(rows);
 }
+
+// Avaliações publicadas pelo admin (sem dados de contato).
+export const getTestimonials = cache(async (): Promise<{ id: string; customer: string; quote: string }[]> => {
+  try {
+    // A tabela é nova e ainda não está nos tipos gerados do banco.
+    const db = publicSupabase() as unknown as SupabaseClient;
+    const { data, error } = await db.from("testimonials").select("id,customer_name,body").eq("is_published", true).order("sort_order").order("created_at", { ascending: false }).limit(12);
+    return error || !data ? [] : (data as { id: string; customer_name: string; body: string }[]).map(t => ({ id: t.id, customer: t.customer_name, quote: t.body }));
+  } catch { return []; }
+});

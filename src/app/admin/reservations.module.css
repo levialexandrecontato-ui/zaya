@@ -51,6 +51,8 @@
 .hero h1 { margin:0; font-size:24px; color:#fff; font-family:var(--font-body,sans-serif); font-weight:800; }
 .hero .pill { background:#fff; }
 .heroDate { margin:0; display:flex; align-items:center; gap:8px; font-size:16px; }
+.heroTheme { margin:0; padding:10px 12px; border-radius:12px; background:rgb(255 255 255 / .12); overflow-wrap:anywhere; }
+.heroTheme strong { color:#fff; }
 .heroItems { margin:0; color:#e9d9cc; overflow-wrap:anywhere; }
 .money { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0 0; }
 .money div { padding:10px; border-radius:12px; background:rgb(255 255 255 / .1); min-width:0; }

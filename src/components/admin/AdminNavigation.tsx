@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Boxes, CalendarDays, ClipboardList, ExternalLink, House, LayoutGrid, LogOut, Menu, ScrollText, Settings, X } from "lucide-react";
+import { Boxes, CalendarDays, MessageSquareHeart, ClipboardList, ExternalLink, House, LayoutGrid, LogOut, Menu, ScrollText, Settings, X } from "lucide-react";
 import { adminHref, adminSections } from "@/lib/admin/navigation";
 import { logoutAdmin } from "@/app/admin/actions";
 import styles from "@/app/admin/admin.module.css";
 
-const icons: Record<string, typeof House> = { "": House, reservas: ClipboardList, calendario: CalendarDays, catalogo: LayoutGrid, componentes: Boxes, configuracoes: Settings, auditoria: ScrollText };
+const icons: Record<string, typeof House> = { "": House, reservas: ClipboardList, calendario: CalendarDays, catalogo: LayoutGrid, componentes: Boxes, avaliacoes: MessageSquareHeart, configuracoes: Settings, auditoria: ScrollText };
 const current = (pathname: string, slug: string) => slug ? pathname === adminHref(slug) || pathname.startsWith(`${adminHref(slug)}/`) : pathname === "/admin";
 const visible = adminSections.filter(s => s.place !== "hidden");
 

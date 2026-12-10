@@ -6,6 +6,7 @@ import { ArrowLeft, PartyPopper, ShoppingBag, Wallet } from "lucide-react";
 import type { Product } from "@/types/catalog";
 import { usePartyDate } from "./PartyDateProvider";
 import { useCart } from "./CartProvider";
+import { PickupInfo } from "./RentalInfo";
 import { DateSelector } from "./DateSelector";
 import { Logo } from "./Logo";
 import { itemMessages, money, type CartQuote } from "@/lib/commerce/types";
@@ -53,8 +54,9 @@ export function ProductRental({ product, category, components }: { product: Prod
       </div>
       {blocked && status && <p role="alert" className="commerce-message">{itemMessages[status]}</p>}
       <p className="pdp-description">{product.description}</p>
-      <p className="pdp-highlight"><span>Ao finalizar o pagamento, você será redirecionado ao <strong>WhatsApp</strong> para informar o <strong>tema e o nome</strong> para a personalização.</span></p>
+      <p className="pdp-highlight"><span>Você informa o <strong>tema</strong> e o <strong>nome do aniversariante</strong> na hora de reservar, aqui mesmo no site.</span></p>
       {components.length > 0 && <><h2 className="pdp-section-title">O que vem no kit</h2><ul className="pdp-included">{components.map((c, i) => <li key={`${c.name}-${i}`}><span>{c.quantity}×</span>{c.name}</li>)}</ul></>}
+      <PickupInfo />
     </section>
     <div className="pdp-cta-bar"><button type="button" className="pdp-cta" disabled={blocked} onClick={() => chosenDate ? addItem(product.id) : document.getElementById("pdp-date")?.click()}>{chosenDate ? "Adicionar ao carrinho" : "Escolher a data"}</button></div>
   </div>;
