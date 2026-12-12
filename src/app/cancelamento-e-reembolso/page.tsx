@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 
-export const metadata: Metadata = { title: "Cancelamento, reembolso e trocas | Zaya Fest", description: "Como cancelar, trocar a data e receber reembolso de uma locação na Zaya Fest." };
+export const metadata: Metadata = { title: "Cancelamento, reembolso e trocas", description: "Como cancelar, trocar a data e receber reembolso de uma locação na Zaya Fest." , alternates: { canonical: "/cancelamento-e-reembolso" } };
 
 export default function CancellationPolicy() {
   return <LegalPage title="Cancelamento, reembolso e trocas" updated="12 de dezembro de 2026">

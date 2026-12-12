@@ -5,13 +5,20 @@ import { PartyDateProvider } from "@/components/PartyDateProvider";
 import { CartProvider } from "@/components/CartProvider";
 import { BackgroundPattern } from "@/components/BackgroundPattern";
 
-const title = "Zaya Fest | Decoração de Festas em Jacareí";
-const description = "Kits de decoração para festas e momentos especiais em Jacareí - SP.";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, KEYWORDS, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 
+// SEO e compartilhamento (Google, WhatsApp, Instagram, Facebook). Cada página
+// ajusta título e descrição; o resto vem daqui.
 export const metadata: Metadata = {
-  title, description,
-  openGraph: { title, description, locale: "pt_BR", type: "website", siteName: "Zaya Fest" },
-  icons: { icon: "/icon.svg" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${DEFAULT_TITLE} | ${SITE_NAME}`, template: `%s | ${SITE_NAME}` },
+  description: DEFAULT_DESCRIPTION, keywords: KEYWORDS, applicationName: SITE_NAME, category: "Decoração de festas",
+  alternates: { canonical: "/" },
+  openGraph: { title: `${DEFAULT_TITLE} | ${SITE_NAME}`, description: DEFAULT_DESCRIPTION, url: "/", locale: "pt_BR", type: "website", siteName: SITE_NAME, images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: `${DEFAULT_TITLE} | ${SITE_NAME}`, description: DEFAULT_DESCRIPTION, images: [OG_IMAGE.url] },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  formatDetection: { telephone: false },
+  icons: { icon: "/icon.svg", apple: "/images/logo.png" },
   // Verificação do domínio no Gerenciador de Negócios da Meta (Instagram Shopping).
   // Um código por domínio: zayafest.com.br e www.zayafest.com.br.
   verification: { other: { "facebook-domain-verification": ["yptxb2ve2xjd30o96s49hiq1ovnjux", "an5lcjaof03gvm5av5boq5wv0fjtu4"] } },

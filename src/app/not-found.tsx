@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { whatsappLink } from "@/lib/contact";
 
-export const metadata: Metadata = { title: "Página não encontrada | Zaya Fest", robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: "Página não encontrada", robots: { index: false, follow: true } };
 
 // Link antigo, kit desativado ou endereço digitado errado: sempre há um caminho de volta.
 export default function NotFound() {

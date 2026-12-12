@@ -13,6 +13,8 @@ import { RentalRules } from "@/components/RentalInfo";
 import { AvailabilityCTA } from "@/components/AvailabilityCTA";
 import { PaymentNote } from "@/components/PaymentNote";
 import { CustomerStories } from "@/components/CustomerStories";
+import { FAQ } from "@/components/FAQ";
+import { businessJsonLd, jsonLd, websiteJsonLd } from "@/lib/seo/site";
 
 // Vitrine pronta em cache (ISR): abre na hora; o admin invalida ao salvar e,
 // por garantia, ela se renova a cada 5 minutos.
@@ -27,5 +29,5 @@ export default async function Home() {
   // "A partir de": só os kits, sem os adicionais.
   const kits = live.filter(p => !catalog.categories.find(c => c.id === p.categoryId)?.slug.includes("adiciona"));
   const spotlight = live.find(p => p.slug === "kit-luxo" && p.photos.length) ?? live.find(p => p.isFeatured && p.photos.length);
-  return <><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} fromPrice={kits.length ? Math.min(...kits.map(p => p.price)) : undefined} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={stories} /><RentalRules /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><FloatingContacts /></>;
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={jsonLd([businessJsonLd(live), websiteJsonLd()])} /><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} fromPrice={kits.length ? Math.min(...kits.map(p => p.price)) : undefined} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={stories} /><RentalRules /><FAQ fromPrice={kits.length ? Math.min(...kits.map(p => p.price)) : undefined} /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><FloatingContacts /></>;
 }

@@ -15,7 +15,7 @@ function AnnouncementBar({ fromPrice }: { fromPrice?: number }) {
 export function Hero({ product, fromPrice }: { product?: Product; fromPrice?: number }) {
   return <section id="inicio" className="hero spot container" aria-labelledby="hero-title">
     {/* Primeira tela: recado e preço numa barra de anúncio animada, que leva aos kits. */}
-    <h1 id="hero-title" className="sr-only">Zaya Fest: kits de festa para locação em Jacareí. Você retira, monta e devolve.</h1>
+    <h1 id="hero-title" className="sr-only">Decoração de festa em Jacareí: kits pegue e monte para alugar. Você retira, monta e devolve.</h1>
     <AnnouncementBar fromPrice={fromPrice} />
     <div className="spot-card">
       {/* A arte já traz "Pegue e Monte · Kit Luxo". */}
