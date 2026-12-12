@@ -56,6 +56,15 @@ try{
   assert.ok(!JSON.stringify(view).includes(customer.cpf));
   await denied(()=>auth('session',{session_token:randomBytes(32).toString('hex')}),'42501');
  });
+ await check('WhatsApp reminders start on for every customer and can be turned off and on only by her own session',async()=>{
+  assert.equal((await auth('session',{session_token:session})).reminders,true);
+  await denied(()=>auth('reminders',{session_token:session,enabled:'talvez'}),'22023');
+  await denied(()=>auth('reminders',{session_token:randomBytes(32).toString('hex'),enabled:'false'}),'42501');
+  assert.deepEqual(await auth('reminders',{session_token:session,enabled:'false'}),{ok:true,reminders:false});
+  assert.equal((await auth('session',{session_token:session})).reminders,false);
+  assert.equal((await one('select whatsapp_reminders from public.profiles where cpf=$1',[customer.cpf])).whatsapp_reminders,false);
+  assert.deepEqual(await auth('reminders',{session_token:session,enabled:'true'}),{ok:true,reminders:true});
+ });
  await check('Logout revokes the session',async()=>{
   assert.equal((await auth('logout',{session_token:session})).ok,true);await denied(()=>auth('session',{session_token:session}),'42501');
  });

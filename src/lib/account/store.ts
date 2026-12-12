@@ -4,7 +4,7 @@ import { getSupabaseConfig } from "../supabase/config";
 import type { Database, Json } from "../supabase/database.client.types";
 export class AccountError extends Error { constructor(readonly code: "DENIED" | "INVALID" | "UNAVAILABLE") { super(code); } }
 // Mesma capacidade server-side do checkout; o banco confere o hash da chave.
-export async function accountCommand(action: "request" | "verify" | "session" | "logout", document: Record<string, string>): Promise<Record<string, unknown>> {
+export async function accountCommand(action: "request" | "verify" | "session" | "logout" | "reminders", document: Record<string, string>): Promise<Record<string, unknown>> {
   const key = process.env.ZAYA_COMMERCE_GATEWAY_KEY;
   if (!key || !/^[a-f0-9]{64}$/.test(key)) throw new AccountError("UNAVAILABLE");
   const { url, publishableKey } = getSupabaseConfig();
