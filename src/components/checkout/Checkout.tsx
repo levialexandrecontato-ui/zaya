@@ -27,7 +27,7 @@ export function Checkout() {
     const customer: Record<string, unknown> = Object.fromEntries(["full_name", "email", "phone_e164", "cpf"].map(k => [k, form.get(k)]));
     if (address) customer.address = Object.fromEntries(["postal_code", "street", "number", "complement", "neighborhood", "city", "state"].map(k => [k, form.get(k)]));
     setBusy(true); setError("");
-    const personalization = { theme: String(form.get("theme") ?? ""), honoree: String(form.get("honoree") ?? "") };
+    const personalization = { theme: String(form.get("theme") ?? ""), honoree: String(form.get("honoree") ?? ""), age: String(form.get("age") ?? ""), ageUnit: String(form.get("age_unit") ?? "anos"), reminders: form.get("reminders") === "on" };
     try { const result = await request("/api/cart/bookings", { items, date: chosenDate, customer, personalization }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); }
       if (result.personalization_saved) { try { sessionStorage.setItem(`zaya-tema-${result.code}`, "1"); } catch { /* sem armazenamento */ } }
       router.push(`/reserva/${result.code}`, { transitionTypes: ["nav-forward"] }); }
@@ -43,7 +43,9 @@ export function Checkout() {
       {step === "summary" ? <button className="button-primary" disabled={!ready} onClick={() => setStep("data")}>Continuar para meus dados</button> : <form onSubmit={create} className={styles.form}>
         <fieldset className={styles.personal}><legend>Personalização da festa</legend>
           <label>Tema da festa<input name="theme" required minLength={2} maxLength={120} placeholder="Ex.: Stitch, Safari, Princesas" autoComplete="off" /></label>
-          <label>Nome e idade do aniversariante <small>(opcional)</small><input name="honoree" maxLength={120} placeholder="Ex.: Helena, 5 anos" autoComplete="off" /></label>
+          <label>Nome do aniversariante <small>(opcional)</small><input name="honoree" maxLength={120} placeholder="Ex.: Helena" autoComplete="off" /></label>
+          <div className={styles.ageRow}><label>Idade <small>(opcional)</small><input name="age" type="number" inputMode="numeric" min={0} max={120} placeholder="Ex.: 5" /></label><label>&nbsp;<select name="age_unit" defaultValue="anos" aria-label="Anos ou meses"><option value="anos">anos</option><option value="meses">meses</option></select></label></div>
+          <label className={styles.checkbox}><input type="checkbox" name="reminders" />Quero receber no WhatsApp um lembrete antes do próximo aniversário (e dos mêsversários, se for bebê)</label>
           <p>Usamos essas informações no painel e na papelaria personalizada. Se quiser, depois do pagamento você também pode mandar fotos de referência pelo WhatsApp.</p>
         </fieldset>
         <label>Nome completo<input name="full_name" required minLength={3} maxLength={200} autoComplete="name" /></label><label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
@@ -66,11 +68,14 @@ function usePaymentPolling(active: boolean, tick: (count: number) => Promise<voi
     let count = 0, running = false;
     const started = Date.now();
     const timer = setInterval(() => {
-      if (running || document.visibilityState !== "visible" || Date.now() - started > 30 * 60_000) return;
+      if (running || document.visibilityState !== "visible" || Date.now() - started > 120 * 60_000) return;
       running = true; count += 1;
       void tickRef.current(count).finally(() => { running = false; });
     }, 2000);
-    return () => clearInterval(timer);
+    // Voltou para a aba (ex.: depois de pagar no app do banco): consulta na hora.
+    const onVisible = () => { if (document.visibilityState !== "visible" || running) return; running = true; count += 1; void tickRef.current(count).finally(() => { running = false; }); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [active]);
 }
 const keepPix = (next: CheckoutBooking, previous: CheckoutBooking | null, settled: boolean): CheckoutBooking => ({ ...next, pix: settled ? null : next.pix ?? previous?.pix ?? null });
@@ -82,7 +87,7 @@ export function BookingPayment({ code }: { code: string }) {
   const wasPaid = useRef<boolean | null>(null), [redirecting, setRedirecting] = useState(false);
   // Só aparece depois que a reserva carrega no navegador, então ler o sessionStorage aqui é seguro.
   const [themeSaved] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem(`zaya-tema-${code}`) === "1"; } catch { return false; } });
-  const themeLink = whatsappLink(`Olá! Fiz minha locação pelo site da Zaya Fest (reserva ${code}) e gostaria de enviar minhas informações para a personalização: tema e nome.`);
+  const themeLink = whatsappLink(`Olá! Fiz minha locação pelo site da Zaya Fest (reserva ${code}) e gostaria de enviar minhas informações para a personalização: tema, nome e idade.`);
   const track = (value: CheckoutBooking) => {
     const paid = value.payment_status === "paid";
     const read = (key: string) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
@@ -102,7 +107,6 @@ export function BookingPayment({ code }: { code: string }) {
   const trackRef = useRef(track);
   useEffect(() => { trackRef.current = track; });
   useEffect(() => { let disposed = false; void request(`/api/cart/bookings/${code}`).then(async value => { if (!disposed) { setBooking(value); trackRef.current(value); if (value.attempt_in_progress) { const live = await request(`/api/cart/bookings/${code}`, {}); if (!disposed) { setBooking(live); trackRef.current(live); } } } }).catch(failure => { if (!disposed) setError(failure.message); }); return () => { disposed = true; }; }, [code]);
-  async function refresh() { setBusy(true); setError(""); try { const value = await request(`/api/cart/bookings/${code}`, {}); setBooking(value); track(value); } catch (failure) { setError(failure instanceof Error ? failure.message : "Tente novamente."); } finally { setBusy(false); } }
   const waiting = !!booking && !["paid", "failed"].includes(booking.payment_status) && (!!booking.pix || booking.attempt_in_progress);
   // Leitura leve (o webhook atualiza o banco) a cada 2 s; consulta o Mercado Pago a cada 10 s.
   usePaymentPolling(waiting, async count => {
@@ -138,7 +142,7 @@ export function BookingPayment({ code }: { code: string }) {
         </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.deposit_cents)}`}</button>)}
         {/* O formulário do cartão fica montado (só escondido) ao voltar para o Pix: desmontar o Brick do Mercado Pago no meio da troca derrubava a página. */}
         {cardOpened && <div hidden={method !== "card"}><CardPaymentBoundary><CardPayment deposit={booking.deposit_cents} submit={pay} /></CardPaymentBoundary></div>}
-      </>}{waiting && <p className={styles.polling} role="status"><span aria-hidden="true" />Aguardando a confirmação automática…</p>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && <p role="status">Consultando sua reserva…</p>}
+      </>}{waiting && <p className={styles.polling} role="status"><span aria-hidden="true" />Aguardando a confirmação automática…</p>}</> : !error && <p role="status">Consultando sua reserva…</p>}
       {error && <p role="alert" className={styles.alert}>{error}</p>}</section><p className={styles.back}>O estado exibido é consultado no servidor. Mantenha este navegador para acompanhar sua reserva.</p><Link href="/" className={styles.back}>Voltar ao site</Link>
   </main>;
 }
@@ -154,7 +158,6 @@ export function BalancePayment({ code, token: rawToken }: { code: string; token:
     void request(`/api/reserva/${code}/restante`, { balance_token: token }).then(result => { if (!disposed) setBooking(result); }).catch(failure => { if (!disposed) setError(failure.message); });
     return () => { disposed = true; };
   }, [code, token]);
-  async function refresh() { if (!token) return; setBusy(true); setError(""); try { setBooking(await request(`/api/reserva/${code}/restante`, { balance_token: token })); } catch (failure) { setError(failure instanceof Error ? failure.message : "Tente novamente."); } finally { setBusy(false); } }
   const waiting = !!booking && !!token && !["paid", "failed"].includes(booking.balance_payment_status ?? "") && (!!booking.pix || !!booking.balance_attempt_in_progress);
   usePaymentPolling(waiting, async () => {
     try {
@@ -187,7 +190,7 @@ export function BalancePayment({ code, token: rawToken }: { code: string; token:
         </div> : <button className="button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Verificando pagamento…" : `Gerar Pix de ${money(booking.balance_cents)}`}</button>)}
         {/* O formulário do cartão fica montado (só escondido) ao voltar para o Pix: desmontar o Brick do Mercado Pago no meio da troca derrubava a página. */}
         {cardOpened && <div hidden={method !== "card"}><CardPaymentBoundary><CardPayment deposit={booking.balance_cents} submit={pay} /></CardPaymentBoundary></div>}
-      </>}{waiting && <p className={styles.polling} role="status"><span aria-hidden="true" />Aguardando a confirmação automática…</p>}<button className="button-outline" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando pagamento…" : "Verificar estado do pagamento"}</button></> : !error && token && <p role="status">Consultando sua reserva…</p>}
+      </>}{waiting && <p className={styles.polling} role="status"><span aria-hidden="true" />Aguardando a confirmação automática…</p>}</> : !error && token && <p role="status">Consultando sua reserva…</p>}
       {!token && <p role="alert" className={styles.alert}>Link de pagamento inválido. Use o link recebido na confirmação da reserva.</p>}
       {error && <p role="alert" className={styles.alert}>{error}</p>}</section><Link href="/" className={styles.back}>Voltar ao site</Link>
   </main>;

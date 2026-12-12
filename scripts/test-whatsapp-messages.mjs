@@ -61,22 +61,45 @@ try{
   assert.ok(!due.some(r=>r.code===unpaid.code||r.code===settled.code));
  });
  await check('booking_personalization_set saves theme/name only through the gateway and only while the booking is open',async()=>{
-  await denied(()=>rpc('booking_personalization_set','0'.repeat(64),unpaid.code,'Stitch','Helena, 5 anos'),'42501');
-  await denied(()=>asRole(db,'authenticated',{},()=>db.query('select public.booking_personalization_set($1,$2,$3,$4)',[key,unpaid.code,'Stitch',null])),'42501');
-  await denied(()=>rpc('booking_personalization_set',key,unpaid.code,' ','x'),'22023');
-  assert.deepEqual(await rpc('booking_personalization_set',key,unpaid.code,'  Stitch  ','Helena, 5 anos'),{saved:true});
-  const row=await one('select p.theme,p.honoree from public.booking_personalizations p join public.bookings b on b.id=p.booking_id where b.public_code=$1',[unpaid.code]);
-  assert.deepEqual(row,{theme:'Stitch',honoree:'Helena, 5 anos'});
-  await denied(()=>rpc('booking_personalization_set',key,reminder.code,'Safari',null),'22023');
+  await denied(()=>rpc('booking_personalization_set','0'.repeat(64),unpaid.code,'Stitch','Helena',5,'anos',true),'42501');
+  await denied(()=>asRole(db,'authenticated',{},()=>db.query('select public.booking_personalization_set($1,$2,$3,$4,$5,$6,$7)',[key,unpaid.code,'Stitch',null,null,null,false])),'42501');
+  await denied(()=>rpc('booking_personalization_set',key,unpaid.code,' ','x',null,null,false),'22023');
+  await denied(()=>rpc('booking_personalization_set',key,unpaid.code,'Stitch','Helena',5,null,false),'22023');
+  await denied(()=>rpc('booking_personalization_set',key,unpaid.code,'Stitch','Helena',12,'meses',false),'22023');
+  await denied(()=>rpc('booking_personalization_set',key,unpaid.code,'Stitch','Helena',5,'dias',false),'22023');
+  assert.deepEqual(await rpc('booking_personalization_set',key,unpaid.code,'  Stitch  ','Helena',5,'anos',true),{saved:true});
+  const row=await one('select p.theme,p.honoree,p.honoree_age,p.honoree_age_unit,p.reminders_opt_in from public.booking_personalizations p join public.bookings b on b.id=p.booking_id where b.public_code=$1',[unpaid.code]);
+  assert.deepEqual(row,{theme:'Stitch',honoree:'Helena',honoree_age:5,honoree_age_unit:'anos',reminders_opt_in:true});
+  const ctx=await rpc('notification_context',key,unpaid.code);assert.equal(ctx.theme,'Stitch');assert.equal(ctx.honoree_age,5);assert.equal(ctx.reminders_opt_in,true);
+  await denied(()=>rpc('booking_personalization_set',key,reminder.code,'Safari',null,null,null,false),'22023');
   await denied(()=>asRole(db,'anon',{},()=>db.query('select * from public.booking_personalizations')),'42501');
  });
  await check('Notification log accepts the new customer events and still rejects unknown ones',async()=>{
   const ctx=await rpc('notification_context',key,reminder.code);
-  for(const event of ['CUSTOMER_DEPOSIT_CONFIRMED','BALANCE_PAID','PAYMENT_FAILED','BALANCE_REMINDER','BALANCE_DUE_TODAY','DEPOSIT_CONFIRMED','PICKUP_REMINDER']){
+  for(const event of ['CUSTOMER_DEPOSIT_CONFIRMED','BALANCE_PAID','PAYMENT_FAILED','BALANCE_REMINDER','BALANCE_DUE_TODAY','DEPOSIT_CONFIRMED','PICKUP_REMINDER','BIRTHDAY_REMINDER','MONTHSARY_REMINDER']){
    const result=await rpc('meta_notification_command',key,'prepare',{booking_id:ctx.booking_id,recipient:'+5511998765432',template:'zaya_reserva_confirmada',language:'pt_BR',event,idempotency_key:randomBytes(32).toString('hex'),payload_hash:randomBytes(32).toString('hex')});
    assert.equal(result.prepared,true);
   }
   await denied(()=>rpc('meta_notification_command',key,'prepare',{booking_id:ctx.booking_id,recipient:'+5511998765432',template:'x',language:'pt_BR',event:'SOMETHING_ELSE',idempotency_key:randomBytes(32).toString('hex'),payload_hash:randomBytes(32).toString('hex')}),'22023');
+ });
+
+ await check('notification_due lists birthday (45 days) and monthsary (10 days) reminders only when enabled and opted in',async()=>{
+  const back=(n,months=0,years=0)=>{const d=new Date(plusDays(n)+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()-months);d.setUTCFullYear(d.getUTCFullYear()-years);return d.toISOString().slice(0,10);};
+  await db.query('insert into public.booking_personalizations(booking_id,theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in) select id,$2,$3,$4,$5,true from public.bookings where public_code=$1',[settled.code,'Safari','Helena',5,'anos']);
+  await db.query('insert into public.booking_personalizations(booking_id,theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in) select id,$2,$3,$4,$5,true from public.bookings where public_code=$1',[tomorrow.code,'Fazendinha','Theo',3,'meses']);
+  await db.query("alter table public.bookings disable trigger user");
+  await db.query('update public.bookings set event_date=$2 where public_code=$1',[settled.code,back(45,0,1)]);
+  await db.query('update public.bookings set event_date=$2 where public_code=$1',[tomorrow.code,back(10,2)]);
+  await db.query("alter table public.bookings enable trigger user");
+  let due=await rpc('notification_due',key);assert.ok(!due.some(r=>r.event==='BIRTHDAY_REMINDER'||r.event==='MONTHSARY_REMINDER'));
+  await db.query('update public.booking_settings set marketing_reminders_enabled=true');
+  due=await rpc('notification_due',key);
+  const b=due.find(r=>r.event==='BIRTHDAY_REMINDER'),m=due.find(r=>r.event==='MONTHSARY_REMINDER');
+  assert.deepEqual({code:b.code,turning:b.turning,unit:b.unit,when:b.when},{code:settled.code,turning:6,unit:'anos',when:plusDays(45)});
+  assert.deepEqual({code:m.code,turning:m.turning,unit:m.unit,when:m.when},{code:tomorrow.code,turning:5,unit:'meses',when:plusDays(10)});
+  await db.query('update public.booking_personalizations set reminders_opt_in=false');
+  due=await rpc('notification_due',key);assert.ok(!due.some(r=>r.event==='BIRTHDAY_REMINDER'||r.event==='MONTHSARY_REMINDER'));
+  await db.query('update public.booking_settings set marketing_reminders_enabled=false');
  });
 
  const base={booking_id:randomUUID(),code:'ZF-000123',status:'confirmed',event_date:'2026-12-20',balance_due_date:'2026-12-10',total_cents:'40000',deposit_cents:'20000',balance_cents:'20000',items:'Kit Prata',customer_name:'Maria',customer_full_name:'Maria Silva',customer_phone:'+5511998765432',payment_status:'paid',balance_payment_status:'pending',balance_token:'a'.repeat(64),admin_enabled:true,admin_phone_1:'+5512991665911',admin_phone_2:null};
@@ -95,6 +118,13 @@ try{
   assert.equal(customerMessage('PICKUP_REMINDER',base).template.name,'zaya_retirada_vespera');
   assert.deepEqual(params(customerMessage('PICKUP_REMINDER',base).template),['header=Maria','body=Kit Prata|20/12/2026|Rua Maria Osório Nogueira, 638 - Jacareí/SP, CEP 12312-310|ZF-000123','button0='+ref]);
   assert.equal(customerMessage('PICKUP_REMINDER',{...base,payment_status:'pending'}),null);
+  const kid={...base,honoree:'Helena',honoree_age:5,honoree_age_unit:'anos',reminders_opt_in:true};
+  const bday=customerMessage('BIRTHDAY_REMINDER',kid,{turning:6,unit:'anos',when:'2027-02-03'});
+  assert.equal(bday.template.name,'zaya_lembrete_aniversario');assert.deepEqual(params(bday.template),['header=Maria','body=Helena|6 anos|03/02']);
+  const month=customerMessage('MONTHSARY_REMINDER',{...kid,honoree_age:3,honoree_age_unit:'meses'},{turning:4,unit:'meses',when:'2027-01-05'});
+  assert.equal(month.template.name,'zaya_lembrete_mesversario');assert.deepEqual(params(month.template),['header=Maria','body=Helena|4 meses|05/01']);
+  assert.equal(customerMessage('BIRTHDAY_REMINDER',{...kid,reminders_opt_in:false},{turning:6,unit:'anos',when:'2027-02-03'}),null);
+  assert.equal(customerMessage('MONTHSARY_REMINDER',kid,{turning:1,unit:'meses',when:'2027-02-03'}).template.components[1].parameters[1].text,'1 mês');
  });
  await check('Messages are skipped when the booking state no longer fits the event',async()=>{
   assert.equal(customerMessage('DEPOSIT_CONFIRMED',{...base,payment_status:'pending',status:'pending_payment'}),null);
@@ -104,16 +134,19 @@ try{
   assert.equal(customerMessage('PAYMENT_FAILED',base,{}),null);
  });
  await check('notifyBooking sends customer + admin with stable idempotency keys and never calls the network in tests',async()=>{
+  const s0=arr=>({built:async i=>{arr.push(i);return {ok:true};},admin:async i=>{arr.push(i);return {ok:true};}});
   const sent=[];const send={built:async input=>{sent.push(['customer',input]);return {ok:true};},admin:async input=>{sent.push(['admin',input]);return {ok:true};}};
   const result=await notifyBooking('ZF-000123','DEPOSIT_CONFIRMED',{},{context:async()=>base,send});
   assert.equal(result.sent,2);assert.equal(sent[0][1].event,'CUSTOMER_DEPOSIT_CONFIRMED');assert.equal(sent[1][1].template,'zaya_locacao_confirmada_admin');
-  assert.deepEqual(sent[1][1].body,['Maria Silva','Kit Prata','20/12/2026','R$ 400,00','R$ 200,00','ZF-000123']);assert.equal(sent[1][1].publicCode,'ZF-000123');
+  assert.deepEqual(sent[1][1].body,['Maria Silva','Kit Prata · Tema: a combinar','20/12/2026','R$ 400,00','R$ 200,00','ZF-000123']);assert.equal(sent[1][1].publicCode,'ZF-000123');
   const again=[];await notifyBooking('ZF-000123','DEPOSIT_CONFIRMED',{},{context:async()=>base,send:{built:async i=>{again.push(i);return {ok:true};},admin:async i=>{again.push(i);return {ok:true};}}});
   assert.deepEqual(again.map(i=>i.idempotencyKey),sent.map(s=>s[1].idempotencyKey));
   const created=[];await notifyBooking('ZF-000123','BOOKING_CREATED',{},{context:async()=>({...base,payment_status:'pending',status:'pending_payment'}),send:{built:async i=>{created.push(['c',i]);return {ok:true};},admin:async i=>{created.push(['a',i]);return {ok:true};}}});
   assert.deepEqual(created.map(c=>c[0]),['a']);assert.equal(created[0][1].body[4],'Aguardando sinal');
   const off=[];await notifyBooking('ZF-000123','BOOKING_CREATED',{},{context:async()=>({...base,admin_enabled:false}),send:{built:async i=>{off.push(i);return {ok:true};},admin:async i=>{off.push(i);return {ok:true};}}});
   assert.equal(off.length,0);
+  const themed=[];await notifyBooking('ZF-000123','BOOKING_CREATED',{},{context:async()=>({...base,payment_status:'pending',status:'pending_payment',theme:'Safari',honoree:'Helena',honoree_age:5,honoree_age_unit:'anos'}),send:s0(themed)});
+  assert.equal(themed[0].template,'zaya_nova_locacao_admin_v2');assert.equal(themed[0].body[1],'Kit Prata · Tema: Safari · Helena, 5 anos');
   const day1=[],day2=[];const s=arr=>({built:async i=>{arr.push(i);return {ok:true};},admin:async i=>{arr.push(i);return {ok:true};}});
   await notifyBooking('ZF-000123','BALANCE_REMINDER',{today:'2026-12-07'},{context:async()=>base,send:s(day1)});
   await notifyBooking('ZF-000123','BALANCE_DUE_TODAY',{today:'2026-12-10'},{context:async()=>base,send:s(day2)});
