@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   openGraph: { title, description, locale: "pt_BR", type: "website", siteName: "Zaya Fest" },
   icons: { icon: "/icon.svg" },
   // Verificação do domínio no Gerenciador de Negócios da Meta (Instagram Shopping).
-  verification: { other: { "facebook-domain-verification": "yptxb2ve2xjd30o96s49hiq1ovnjux" } },
+  // Um código por domínio: zayafest.com.br e www.zayafest.com.br.
+  verification: { other: { "facebook-domain-verification": ["yptxb2ve2xjd30o96s49hiq1ovnjux", "an5lcjaof03gvm5av5boq5wv0fjtu4"] } },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
