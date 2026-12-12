@@ -10,3 +10,7 @@
 .form .personal{background:#fff;border-color:#e9b9a0}.form .personal legend{font-weight:700;padding:0 6px}.form .personal small{font-weight:400;opacity:.7}
 .ageRow{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:end}.form select{border:1px solid #dcc1a2;border-radius:12px;padding:12px;background:white;color:#4a2c1a;font-size:16px;width:100%;min-height:48px}.form .personal .checkbox{gap:10px;font-size:14px;line-height:1.45}
 .form .checkbox input{width:22px;height:22px;min-width:22px;padding:0;flex:none;accent-color:#d61f26}
+.reminders{display:grid;gap:6px;padding:16px 18px;border:1px solid #ead7c3;border-radius:16px;background:#fffaf3}
+.reminders .checkbox{display:flex;align-items:center;font-weight:700;gap:10px;cursor:pointer}
+.reminders .checkbox input{width:22px;height:22px;min-width:22px;padding:0;flex:none;accent-color:#d61f26}
+.reminders p{margin:0;font-size:14px;line-height:1.45;color:#6b5140}

@@ -83,10 +83,10 @@ try{
   await denied(()=>rpc('meta_notification_command',key,'prepare',{booking_id:ctx.booking_id,recipient:'+5511998765432',template:'x',language:'pt_BR',event:'SOMETHING_ELSE',idempotency_key:randomBytes(32).toString('hex'),payload_hash:randomBytes(32).toString('hex')}),'22023');
  });
 
- await check('notification_due lists birthday (45 days) and monthsary (10 days) reminders only when enabled and opted in',async()=>{
+ await check('notification_due lists birthday (45 days) and monthsary (10 days) reminders when enabled, for every customer unless she turned them off',async()=>{
   const back=(n,months=0,years=0)=>{const d=new Date(plusDays(n)+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()-months);d.setUTCFullYear(d.getUTCFullYear()-years);return d.toISOString().slice(0,10);};
-  await db.query('insert into public.booking_personalizations(booking_id,theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in) select id,$2,$3,$4,$5,true from public.bookings where public_code=$1',[settled.code,'Safari','Helena',5,'anos']);
-  await db.query('insert into public.booking_personalizations(booking_id,theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in) select id,$2,$3,$4,$5,true from public.bookings where public_code=$1',[tomorrow.code,'Fazendinha','Theo',3,'meses']);
+  await db.query('insert into public.booking_personalizations(booking_id,theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in) select id,$2,$3,$4,$5,false from public.bookings where public_code=$1',[settled.code,'Safari','Helena',5,'anos']);
+  await db.query('insert into public.booking_personalizations(booking_id,theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in) select id,$2,$3,$4,$5,false from public.bookings where public_code=$1',[tomorrow.code,'Fazendinha','Theo',3,'meses']);
   await db.query("alter table public.bookings disable trigger user");
   await db.query('update public.bookings set event_date=$2 where public_code=$1',[settled.code,back(45,0,1)]);
   await db.query('update public.bookings set event_date=$2 where public_code=$1',[tomorrow.code,back(10,2)]);
@@ -97,8 +97,10 @@ try{
   const b=due.find(r=>r.event==='BIRTHDAY_REMINDER'),m=due.find(r=>r.event==='MONTHSARY_REMINDER');
   assert.deepEqual({code:b.code,turning:b.turning,unit:b.unit,when:b.when},{code:settled.code,turning:6,unit:'anos',when:plusDays(45)});
   assert.deepEqual({code:m.code,turning:m.turning,unit:m.unit,when:m.when},{code:tomorrow.code,turning:5,unit:'meses',when:plusDays(10)});
-  await db.query('update public.booking_personalizations set reminders_opt_in=false');
+  await db.query('update public.profiles set whatsapp_reminders=false where id in (select customer_id from public.bookings where public_code in ($1,$2))',[settled.code,tomorrow.code]);
   due=await rpc('notification_due',key);assert.ok(!due.some(r=>r.event==='BIRTHDAY_REMINDER'||r.event==='MONTHSARY_REMINDER'));
+  assert.equal((await rpc('notification_context',key,settled.code)).reminders_opt_in,false);
+  await db.query('update public.profiles set whatsapp_reminders=true');
   await db.query('update public.booking_settings set marketing_reminders_enabled=false');
  });
 

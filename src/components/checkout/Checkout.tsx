@@ -27,7 +27,7 @@ export function Checkout() {
     const customer: Record<string, unknown> = Object.fromEntries(["full_name", "email", "phone_e164", "cpf"].map(k => [k, form.get(k)]));
     if (address) customer.address = Object.fromEntries(["postal_code", "street", "number", "complement", "neighborhood", "city", "state"].map(k => [k, form.get(k)]));
     setBusy(true); setError("");
-    const personalization = { theme: String(form.get("theme") ?? ""), honoree: String(form.get("honoree") ?? ""), age: String(form.get("age") ?? ""), ageUnit: String(form.get("age_unit") ?? "anos"), reminders: form.get("reminders") === "on" };
+    const personalization = { theme: String(form.get("theme") ?? ""), honoree: String(form.get("honoree") ?? ""), age: String(form.get("age") ?? ""), ageUnit: String(form.get("age_unit") ?? "anos") };
     try { const result = await request("/api/cart/bookings", { items, date: chosenDate, customer, personalization }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); }
       if (result.personalization_saved) { try { sessionStorage.setItem(`zaya-tema-${result.code}`, "1"); } catch { /* sem armazenamento */ } }
       router.push(`/reserva/${result.code}`, { transitionTypes: ["nav-forward"] }); }
@@ -45,8 +45,7 @@ export function Checkout() {
           <label>Tema da festa<input name="theme" required minLength={2} maxLength={120} placeholder="Ex.: Stitch, Safari, Princesas" autoComplete="off" /></label>
           <label>Nome do aniversariante <small>(opcional)</small><input name="honoree" maxLength={120} placeholder="Ex.: Helena" autoComplete="off" /></label>
           <div className={styles.ageRow}><label>Idade <small>(opcional)</small><input name="age" type="number" inputMode="numeric" min={0} max={120} placeholder="Ex.: 5" /></label><label>&nbsp;<select name="age_unit" defaultValue="anos" aria-label="Anos ou meses"><option value="anos">anos</option><option value="meses">meses</option></select></label></div>
-          <label className={styles.checkbox}><input type="checkbox" name="reminders" />Quero receber no WhatsApp um lembrete antes do próximo aniversário (e dos mêsversários, se for bebê)</label>
-          <p>Usamos essas informações no painel e na papelaria personalizada. Se quiser, depois do pagamento você também pode mandar fotos de referência pelo WhatsApp.</p>
+          <p>Usamos essas informações no painel e na papelaria personalizada. Com a idade, avisamos no WhatsApp quando o próximo aniversário (ou mêsversário) estiver chegando; dá para desligar em <strong>Minha conta</strong>. Se quiser, depois do pagamento você também pode mandar fotos de referência pelo WhatsApp.</p>
         </fieldset>
         <label>Nome completo<input name="full_name" required minLength={3} maxLength={200} autoComplete="name" /></label><label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
         <label>WhatsApp<input name="phone_e164" type="tel" required maxLength={30} autoComplete="tel" /></label><label>CPF<input name="cpf" required inputMode="numeric" maxLength={14} /></label>

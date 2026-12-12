@@ -6,7 +6,7 @@ import { money } from "@/lib/commerce/types";
 import { whatsappLink } from "@/lib/contact";
 import type { CheckoutBooking } from "@/lib/checkout/types";
 import styles from "@/components/checkout/checkout.module.css";
-type Account = { name: string; bookings: CheckoutBooking[] };
+type Account = { name: string; reminders?: boolean; bookings: CheckoutBooking[] };
 async function call(path: string, body?: object) {
   const response = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", headers: { "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = await response.json().catch(() => ({}));
@@ -31,6 +31,11 @@ export function AccountArea() {
     const session = await call("/api/conta"); setBusy(false);
     if (session.ok) { setAccount(session.data); setCode(""); } else setError(session.data.message ?? "Tente novamente.");
   }
+  async function toggleReminders(enabled: boolean) {
+    if (!account || busy) return; setBusy(true); setError("");
+    const result = await call("/api/conta/lembretes", { enabled });
+    setBusy(false); if (result.ok) setAccount({ ...account, reminders: result.data.reminders === true }); else setError(result.data.message ?? "Não foi possível salvar agora.");
+  }
   async function logout() { setBusy(true); await call("/api/conta/sair", {}); setBusy(false); setAccount(null); setStep("identifier"); setMessage(""); }
   return <main id="conteudo" className={styles.shell}><Link href="/" className={styles.brand} aria-label="Zaya Fest — Início"><Logo /></Link>
     <p className={styles.eyebrow}>Minha conta</p><h1>{account ? `Olá, ${account.name}!` : "Entre na sua conta"}</h1>
@@ -45,6 +50,10 @@ export function AccountArea() {
           {booking.status !== "awaiting_deposit" && <a className={styles.whatsapp} href={whatsappLink(`Olá! Minha reserva na Zaya Fest é ${booking.code}.`)} target="_blank" rel="noopener">Falar sobre esta reserva</a>}
         </article>;
       }) : <p>Você ainda não tem reservas.</p>}
+      <div className={styles.reminders}>
+        <label className={styles.checkbox}><input type="checkbox" checked={account.reminders !== false} disabled={busy} onChange={e => void toggleReminders(e.target.checked)} />Lembretes no WhatsApp</label>
+        <p>{account.reminders !== false ? "Avisamos quando o próximo aniversário (ou mêsversário) estiver chegando, para você garantir a decoração com antecedência." : "Lembretes desligados. Você continua recebendo os avisos das suas reservas (pagamento e retirada)."}</p>
+      </div>
       <button className="button-outline" disabled={busy} onClick={() => void logout()}>Sair da conta</button>
     </> : step === "identifier" ? <form className={styles.form} onSubmit={requestCode}>
       <p>Sua conta é criada automaticamente na primeira reserva. Entre com o <strong>CPF, e-mail ou WhatsApp</strong> usado na reserva e enviaremos um código para o seu WhatsApp.</p>
