@@ -48,7 +48,7 @@ Fonte: definição do painel Meta fornecida pelo proprietário nesta conversa. N
 
 | Template | Language / header | Body, na ordem exata | Evento futuro |
 |---|---|---|---|
-| `zaya_nova_locacao_admin` | pt_BR / Nova Locação | cliente, decoração, data, total BRL, status, public_code | BOOKING_CREATED |
+| `zaya_nova_locacao_admin_v2` | pt_BR / Nova Locação | cliente, decoração, data, total BRL, status, public_code | BOOKING_CREATED |
 | `zaya_locacao_confirmada_admin` | pt_BR / Locação confirmada | cliente, decoração, data, total BRL, sinal recebido BRL, public_code | DEPOSIT_CONFIRMED |
 
 Ambos: botão **Ver reserva**, URL dinâmica, índice **0**, parâmetro dinâmico **1**, base `https://zayafest.com.br/admin/reservas/`. O payload envia um parâmetro `text` com **somente o sufixo public_code**, separado dos seis parâmetros do body. Não envia URL completa nem UUID. Cabeçalhos estáticos não precisam de componente dinâmico.
