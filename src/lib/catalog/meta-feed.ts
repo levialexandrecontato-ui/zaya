@@ -3,7 +3,9 @@ import type { Category, Product } from "@/types/catalog";
 // Catálogo para a Meta (Instagram Shopping / Facebook). Os itens aparecem com
 // preço, mas título e descrição deixam claro que é LOCAÇÃO: quem toca no produto
 // vai para o site, onde a reserva é feita.
-export const SITE = "https://zayafest.com.br";
+// O domínio principal na Vercel é o www (zayafest.com.br redireciona para ele):
+// links diretos evitam redirecionamento no catálogo e no checkout da Meta.
+export const SITE = "https://www.zayafest.com.br";
 const escape = (value: string) => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const tag = (name: string, value: string) => `<g:${name}>${escape(value)}</g:${name}>`;
 

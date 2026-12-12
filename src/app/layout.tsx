@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   title, description,
   openGraph: { title, description, locale: "pt_BR", type: "website", siteName: "Zaya Fest" },
   icons: { icon: "/icon.svg" },
+  // Verificação do domínio no Gerenciador de Negócios da Meta (Instagram Shopping).
+  verification: { other: { "facebook-domain-verification": "yptxb2ve2xjd30o96s49hiq1ovnjux" } },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
