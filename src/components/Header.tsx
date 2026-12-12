@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, useLayoutEffect } from "react";
-import { ArrowRight, Search, ShoppingBag } from "lucide-react";
+import { ArrowRight, MessageCircle, Search, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import { DateSelector } from "./DateSelector";
 import { Dialog } from "./Dialog";
@@ -9,6 +9,8 @@ import type { Product } from "@/types/catalog";
 import { useCart } from "./CartProvider";
 import Link from "next/link";
 import { lockBodyScroll } from "@/lib/body-scroll";
+import { formatPrice } from "@/lib/catalog/price";
+import { whatsappLink } from "@/lib/contact";
 
 const navigation = [
   ["Início", "/#inicio"], ["Decorações", "/#decoracoes"], ["Como funciona", "/#como-funciona"], ["Sobre", "/#sobre"], ["Contato", "/#contato"],
@@ -108,7 +110,13 @@ export function Header({ products = [] }: { products?: Product[] }) {
     menuAction(() => { target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); history.replaceState(null, "", `#${hash}`); });
     return true;
   };
-  const matches = products.filter(product => product.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
+  // A busca é por tema, mas os kits não têm tema fixo: todo kit é montado no tema
+  // que a cliente escolher. Nome de kit encontra o kit; qualquer outro texto vira tema.
+  const plain = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  const term = plain(query);
+  const live = products.filter(product => product.isActive);
+  const matches = term ? live.filter(product => plain(product.name).includes(term)) : live;
+  const theme = query.trim().slice(0, 60);
   const count = cart.items.reduce((n,i) => n+i.quantity,0);
   return <><header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
     <div className="container header-inner">
@@ -117,10 +125,10 @@ export function Header({ products = [] }: { products?: Product[] }) {
       <div className="header-actions">
         <button className="icon-button" aria-label="Buscar decorações" onClick={() => setSearch(true)}><Search size={21} /></button>
         <DateSelector compact />
-        <button className="icon-button cart-button" aria-label={`Abrir carrinho${cart.items.length ? `, ${cart.items.reduce((n,i) => n+i.quantity,0)} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{cart.items.length>0 && <span className="cart-badge">{cart.items.reduce((n,i) => n+i.quantity,0)}</span>}</button>
+        <button className="icon-button cart-button" aria-label={`Abrir carrinho${count ? `, ${count} ${count === 1 ? "item" : "itens"}` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{cart.items.length>0 && <span className="cart-badge">{cart.items.reduce((n,i) => n+i.quantity,0)}</span>}</button>
         <Link className="button-primary reservation-button" href="/minha-conta">Minhas reservas</Link>
       </div>
-      <button className="icon-button cart-button mobile-cart" aria-label={`Abrir carrinho${count ? `, ${count} itens` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{count>0 && <span className="cart-badge">{count}</span>}</button>
+      <button className="icon-button cart-button mobile-cart" aria-label={`Abrir carrinho${count ? `, ${count} ${count === 1 ? "item" : "itens"}` : ""}`} onClick={cart.openCart}><ShoppingBag size={21}/>{count>0 && <span className="cart-badge">{count}</span>}</button>
       <button ref={menuButton} className="icon-button menu-toggle" aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => menu ? closeMenu() : openMenu()}><span className="hamburger" aria-hidden="true"><span /><span /><span /></span></button>
     </div>
     <div ref={layer} className="mobile-menu-layer" hidden={!menuPresent} data-open={menu}>
@@ -132,8 +140,12 @@ export function Header({ products = [] }: { products?: Product[] }) {
     </div>
     <Dialog open={search} onClose={() => setSearch(false)} title="Encontre sua decoração">
       <label htmlFor="decoration-search">Qual tema você procura?</label>
-      <input autoComplete="off" id="decoration-search" placeholder="Marie, Stitch, 15 Anos…" type="search" value={query} onChange={event => setQuery(event.target.value)} />
-      <div className="search-results" aria-live="polite">{matches.length ? matches.map(product => <Link key={product.id} href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]} onClick={() => setSearch(false)}>{product.name}<ArrowRight size={19} /></Link>) : <p>Nenhum kit encontrado. Experimente outro tema.</p>}</div>
+      <input autoComplete="off" id="decoration-search" placeholder="Mario, Princesas, Stitch, Safari…" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+      <div className="search-results" aria-live="polite">
+        {term && !matches.length && <p className="search-theme">Montamos o tema <strong>{theme}</strong> em qualquer kit. Escolha o kit e informe o tema na reserva:</p>}
+        {(matches.length ? matches : live).map(product => <Link key={product.id} href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]} onClick={() => setSearch(false)}><span>{product.name}<small>{formatPrice(product.price)}</small></span><ArrowRight size={19} /></Link>)}
+        {term && !matches.length && <a className="search-whatsapp" href={whatsappLink(`Olá! Quero uma decoração com o tema ${theme}. Pode me ajudar?`)} target="_blank" rel="noopener"><MessageCircle size={18} /> Falar sobre o tema {theme} no WhatsApp</a>}
+      </div>
     </Dialog>
   </header>
   </>;

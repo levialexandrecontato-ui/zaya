@@ -24,6 +24,8 @@ export default async function Home() {
   const live = catalog.products.filter(p => p.isActive);
   const [components, stories] = await Promise.all([catalog.error ? {} : getCatalogComponents(live), getTestimonials()]);
   // Destaque: o kit mais completo com foto (Kit Luxo), senão o primeiro com foto.
+  // "A partir de": só os kits, sem os adicionais.
+  const kits = live.filter(p => !catalog.categories.find(c => c.id === p.categoryId)?.slug.includes("adiciona"));
   const spotlight = live.find(p => p.slug === "kit-luxo" && p.photos.length) ?? live.find(p => p.isFeatured && p.photos.length);
-  return <><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={stories} /><RentalRules /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><FloatingContacts /></>;
+  return <><Header products={catalog.products} /><main id="conteudo"><Hero product={spotlight} fromPrice={kits.length ? Math.min(...kits.map(p => p.price)) : undefined} /><FeaturedProducts categories={catalog.categories} products={catalog.products} components={components} unavailable={catalog.error} /><AvailabilityCTA /><HowItWorks /><PaymentNote /><CustomerStories stories={stories} /><RentalRules /><AboutSection /><FinalCTA /></main><Footer /><SectionMotion /><FloatingContacts /></>;
 }
