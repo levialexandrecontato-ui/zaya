@@ -13,6 +13,7 @@ import type { Product, Category } from "@/types/catalog";
 // pílula, descrição, etiquetas e botão branco sobre vidro embaçado.
 // Kit sem "Mesa para decoração" na lista: a mesa da foto é só apoio.
 export const tableNotIncluded = (items: KitItem[]) => items.length > 0 && !items.some(item => /^mesa\b/i.test(item.name.trim()));
+export const tableIncluded = (items: KitItem[]) => items.some(item => /^mesa\b/i.test(item.name.trim()));
 export function ProductCard({ product, items = [], index = 0, total = 1, isAddon = false }: { product: Product; items?: KitItem[]; index?: number; total?: number; isAddon?: boolean }) {
   const { addItem } = useCart();
   const photo = product.photos[0];
@@ -22,7 +23,7 @@ export function ProductCard({ product, items = [], index = 0, total = 1, isAddon
       {photo ? <ViewTransition name={`kit-${product.id}`} share="kit-photo" default="none"><Image src={photo.src} alt={photo.altText} fill sizes="(max-width: 767px) 80vw, 360px" /></ViewTransition> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={56} /></span>}
     </Link>
     {count > 1 && <span className="product-badge glass-dark">{count} itens</span>}
-    {!isAddon && tableNotIncluded(items) && <span className="table-note">Mesa não inclusa</span>}
+    {!isAddon && (tableIncluded(items) ? <span className="table-note table-yes">Mesa inclusa</span> : tableNotIncluded(items) && <span className="table-note">Mesa não inclusa</span>)}
     <div className="product-copy">
       {total > 1 && <span className="product-dots" aria-hidden="true">{Array.from({ length: Math.min(total, 7) }, (_, i) => <i key={i} data-active={i === Math.min(index, 6) || undefined} />)}</span>}
       <div className="product-title"><h3><Link href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]}>{product.name}</Link></h3><span className="product-price glass-dark">{formatPrice(product.price)}</span></div>

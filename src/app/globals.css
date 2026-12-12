@@ -675,14 +675,14 @@ body:has(.pdp-cta-bar) .floating-contacts { bottom: calc(max(16px, env(safe-area
 .pickup-info a { color: var(--primary); font-weight: 600; text-decoration: underline; }
 .pickup-info.compact h2 { font-size: 1.05rem; margin: 4px 0 10px; }
 
-/* Auditoria: topo da home com a oferta e o botão principal antes da foto. */
-.spot-intro { display: grid; justify-items: center; gap: 8px; padding: 4px 6px 18px; text-align: center; }
-.spot-eyebrow { margin: 0; color: var(--primary, #d61f26); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.spot-intro h1 { margin: 0; max-width: 20ch; font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2rem, 9.4vw, 3.2rem); line-height: .98; letter-spacing: .005em; text-transform: uppercase; color: var(--foreground); }
-.spot-offer { margin: 2px 0 0; color: var(--muted); font-size: .95rem; line-height: 1.45; }
-.spot-offer strong { color: var(--foreground); }
-.spot-cta { margin-top: 8px; min-height: 52px; width: min(100%, 360px); justify-content: center; }
-@media (min-width: 1024px) { .spot-intro { padding-bottom: 24px; } .spot-intro h1 { max-width: 24ch; } }
+/* Barra de anúncio animada no topo da home (recado + preço), leva aos kits. */
+.announce { display: block; overflow: hidden; margin: 0 0 14px; padding: 12px 0; border-radius: 999px; background: var(--primary, #d61f26); color: #fff; text-decoration: none; box-shadow: 0 12px 26px -16px rgb(214 31 38 / .8); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.announce-track { display: inline-flex; align-items: center; white-space: nowrap; animation: marquee 26s linear infinite; font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.announce-track span { padding: 0 16px; }
+.announce-track i { flex: none; width: 10px; height: 12px; background: #ffce64; border-radius: 58% 42% 55% 45% / 50% 60% 40% 50%; }
+.announce:hover .announce-track, .announce:focus-visible .announce-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .announce-track { animation: none; } }
+@media (min-width: 1024px) { .announce { margin-bottom: 18px; padding: 14px 0; } .announce-track { font-size: .9rem; } }
 .featured-heading { margin: 26px auto 0; padding-inline: 4px; scroll-margin-top: 110px; }
 .featured-heading h2 { font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2rem, 8vw, 2.6rem); line-height: 1; text-transform: uppercase; }
 #decoracoes { scroll-margin-top: 96px; }
@@ -718,3 +718,4 @@ body:has(.pdp-cta-bar) .site-footer { padding-bottom: 104px; }
 .about-contacts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .about-contacts a { min-height: 48px; gap: 8px; }
 .privacy ul { list-style: disc; }
+.table-note.table-yes { background: #149a6e; color: #fff; }
