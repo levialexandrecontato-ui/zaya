@@ -674,3 +674,47 @@ body:has(.pdp-cta-bar) .floating-contacts { bottom: calc(max(16px, env(safe-area
 .pickup-info li strong { color: var(--foreground); font-size: .95rem; }
 .pickup-info a { color: var(--primary); font-weight: 600; text-decoration: underline; }
 .pickup-info.compact h2 { font-size: 1.05rem; margin: 4px 0 10px; }
+
+/* Auditoria: topo da home com a oferta e o botão principal antes da foto. */
+.spot-intro { display: grid; justify-items: center; gap: 8px; padding: 4px 6px 18px; text-align: center; }
+.spot-eyebrow { margin: 0; color: var(--primary, #d61f26); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.spot-intro h1 { margin: 0; max-width: 20ch; font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2rem, 9.4vw, 3.2rem); line-height: .98; letter-spacing: .005em; text-transform: uppercase; color: var(--foreground); }
+.spot-offer { margin: 2px 0 0; color: var(--muted); font-size: .95rem; line-height: 1.45; }
+.spot-offer strong { color: var(--foreground); }
+.spot-cta { margin-top: 8px; min-height: 52px; width: min(100%, 360px); justify-content: center; }
+@media (min-width: 1024px) { .spot-intro { padding-bottom: 24px; } .spot-intro h1 { max-width: 24ch; } }
+.featured-heading { margin: 26px auto 0; padding-inline: 4px; scroll-margin-top: 110px; }
+.featured-heading h2 { font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2rem, 8vw, 2.6rem); line-height: 1; text-transform: uppercase; }
+#decoracoes { scroll-margin-top: 96px; }
+/* Selo na foto: a mesa só aparece como apoio nos kits que não a incluem. */
+.table-note { position: absolute; top: 14px; left: 14px; z-index: 2; max-width: calc(100% - 110px); padding: 6px 11px; border-radius: 999px; background: #fff6e9; color: #4a2c1a; font-size: .72rem; font-weight: 700; line-height: 1.2; box-shadow: 0 6px 16px -8px rgb(40 20 10 / .5); }
+.pdp-photo .table-note { top: 12px; left: 12px; max-width: calc(100% - 24px); }
+/* Texto do cartão legível sobre qualquer foto. */
+.product-copy::before { background: linear-gradient(to bottom, rgb(40 14 8 / 0), rgb(40 14 8 / .72) 34%, rgb(40 14 8 / .86)) !important; }
+.product-copy h3, .product-description { text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+.product-description { color: #fff !important; -webkit-line-clamp: 2 !important; }
+/* A barra fixa do kit não cobre o fim da página nem o rodapé. */
+body:has(.pdp-cta-bar) .site-footer { padding-bottom: 104px; }
+.pdp-all { display: flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 18px; border: 1.5px solid var(--border, #e6cfb2); border-radius: 999px; color: var(--foreground); font-weight: 600; text-decoration: none; }
+.search-results a > span { display: grid; gap: 2px; }
+.search-results a small { color: var(--muted); font-size: .8rem; }
+.search-theme { margin: 0 0 4px; line-height: 1.45; }
+.search-results a.search-whatsapp { justify-content: center; gap: 8px; margin-top: 8px; min-height: 48px; border-radius: 999px; background: #149a6e; color: #fff; font-weight: 600; text-align: center; }
+.search-results a.search-whatsapp:hover { background: #118560; }
+.not-found { min-height: 80vh; display: grid; align-content: center; justify-items: center; gap: 14px; padding-block: 48px; text-align: center; }
+.not-found-logo svg { width: 120px; height: auto; fill: #d61f26; }
+.not-found h1 { font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1; text-transform: uppercase; max-width: 16ch; }
+.not-found > p:not(.eyebrow) { max-width: 36ch; color: var(--muted); line-height: 1.5; }
+.not-found-actions { display: grid; gap: 10px; width: min(100%, 340px); margin-top: 8px; }
+.not-found-actions a { min-height: 50px; justify-content: center; }
+.date-full { margin: 6px 0 0; font-weight: 700; color: var(--foreground); }
+.privacy { max-width: 720px; padding-block: 32px 64px; display: grid; gap: 14px; line-height: 1.6; }
+.privacy h1 { font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2.2rem, 9vw, 3.2rem); line-height: 1; text-transform: uppercase; }
+.privacy h2 { font-size: 1.15rem; margin-top: 10px; }
+.privacy ul { display: grid; gap: 8px; padding-left: 20px; margin: 0; }
+.privacy-cta { justify-self: start; min-height: 50px; margin-top: 8px; }
+.privacy-back { color: inherit; font-size: .9rem; }
+.about-section p + p { margin-top: 10px; }
+.about-contacts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.about-contacts a { min-height: 48px; gap: 8px; }
+.privacy ul { list-style: disc; }

@@ -15,15 +15,29 @@ async function request(path: string, body?: object, headers?: Record<string, str
   const response = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", headers: { "Content-Type": "application/json", ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = await response.json(); if (!response.ok) throw new Error(data.message ?? "Não foi possível concluir agora."); return data;
 }
+// Máscaras leves: o servidor aceita os números com ou sem pontuação.
+const maskCpf = (value: string) => value.replace(/\D/g, "").slice(0, 11).replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+const maskPhone = (value: string) => { const d = value.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11); return d.length <= 2 ? d : d.length <= 6 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`; };
+function validCpf(raw: string) {
+  const d = raw.replace(/\D/g, ""); if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const digit = (n: number) => { let sum = 0; for (let i = 0; i < n; i++) sum += Number(d[i]) * (n + 1 - i); const r = (sum * 10) % 11; return r === 10 ? 0 : r; };
+  return digit(9) === Number(d[9]) && digit(10) === Number(d[10]);
+}
+// Nome do campo para a mensagem de erro (texto do rótulo, sem o próprio campo).
+const fieldName = (field: Element) => (field.closest("label")?.childNodes[0]?.textContent ?? field.getAttribute("aria-label") ?? "um campo").trim();
 function BookingSummary({ booking }: { booking: Pick<CheckoutBooking, "total_cents" | "deposit_cents" | "balance_cents"> }) {
   return <dl className={styles.amounts}><div><dt>Total da locação</dt><dd>{money(booking.total_cents)}</dd></div><div className={styles.deposit}><dt>Sinal para reservar a data</dt><dd>{money(booking.deposit_cents)}</dd></div><div><dt>Restante</dt><dd>{money(booking.balance_cents)}</dd></div></dl>;
 }
 export function Checkout() {
-  const { items, check } = useCart(), { chosenDate } = usePartyDate(), router = useRouter();
+  const { items, check, openCart } = useCart(), { chosenDate } = usePartyDate(), router = useRouter();
   const [quote, setQuote] = useState<CartQuote | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false), [step, setStep] = useState<"summary" | "data">("summary"), [address, setAddress] = useState(false);
   useEffect(() => { if (!items.length || !chosenDate) return; let disposed = false; void check(items).then(value => { if (!disposed) setQuote(value); }).catch(() => { if (!disposed) setError("Não foi possível verificar sua decoração. Volte ao carrinho e tente novamente."); });return () => { disposed = true; }; }, [check, chosenDate, items]);
   async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const form = new FormData(event.currentTarget);
+    event.preventDefault(); const element = event.currentTarget, form = new FormData(element);
+    const problem = (name: string, message: string) => { setError(message); element.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus(); };
+    if (!String(form.get("full_name") ?? "").trim().includes(" ")) return problem("full_name", "Informe seu nome completo, com sobrenome.");
+    if (String(form.get("phone_e164") ?? "").replace(/\D/g, "").length < 10) return problem("phone_e164", "Confira o WhatsApp: informe o DDD e o número.");
+    if (!validCpf(String(form.get("cpf") ?? ""))) return problem("cpf", "Confira o CPF: os números não formam um CPF válido.");
     const customer: Record<string, unknown> = Object.fromEntries(["full_name", "email", "phone_e164", "cpf"].map(k => [k, form.get(k)]));
     if (address) customer.address = Object.fromEntries(["postal_code", "street", "number", "complement", "neighborhood", "city", "state"].map(k => [k, form.get(k)]));
     if (form.get("age_unit") === "meses" && Number(form.get("age")) > 11) { setError("Para bebês, a idade vai de 0 a 11 meses. A partir de 12 meses, escolha anos."); return; }
@@ -37,11 +51,11 @@ export function Checkout() {
   const ready = quote && ["AVAILABLE", "HELD"].includes(quote.status);
   return <main id="conteudo" className={styles.shell}><Link href="/" className={styles.brand} aria-label="Zaya Fest — Início"><Logo /></Link><p className={styles.eyebrow}>Sua festa está quase pronta</p><h1>Reserve sua decoração</h1><ol className={styles.steps} aria-label="Etapas"><li aria-current={step === "summary" ? "step" : undefined}>1. Resumo</li><li aria-current={step === "data" ? "step" : undefined}>2. Dados</li><li>3. Pagamento</li></ol>
     <section className={styles.panel}>{!items.length || !chosenDate ? <><h2>Comece pelo carrinho</h2><p>Escolha sua decoração e a data da festa.</p><Link href="/#decoracoes" className="button-primary">Ver decorações</Link></> : <>
-      <h2>{step === "summary" ? "Confira sua festa" : "Seus dados"}</h2><p>Data da festa: {new Date(`${chosenDate}T12:00:00`).toLocaleDateString("pt-BR")}</p>
+      <h2>{step === "summary" ? "Confira sua festa" : "Seus dados"}</h2><p>Data da festa: <strong>{new Date(`${chosenDate}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</strong></p>
       {quote && <><ul className={styles.items}>{quote.items.map(item => <li key={item.product_id}><span>{item.name}</span><strong>{item.price_cents !== null && money(item.price_cents)}</strong></li>)}</ul><BookingSummary booking={{ total_cents: quote.total_cents ?? 0, deposit_cents: quote.deposit_cents ?? 0, balance_cents: quote.balance_cents ?? 0 }} /></>}
       <p>Nesta etapa você paga somente o sinal de 50%. O restante não será cobrado agora.</p>
-      {step === "summary" && <PickupInfo compact />}
-      {step === "summary" ? <button className="button-primary" disabled={!ready} onClick={() => setStep("data")}>Continuar para meus dados</button> : <form onSubmit={create} className={styles.form}>
+      {step === "summary" && <><button type="button" className={`button-outline ${styles.edit}`} onClick={openCart}>Alterar data ou itens</button><PickupInfo compact /></>}
+      {step === "summary" ? <button className="button-primary" disabled={!ready} onClick={() => setStep("data")}>Continuar para meus dados</button> : <form onSubmit={create} className={styles.form} onInvalidCapture={event => { const first = event.currentTarget.querySelector("input:invalid, select:invalid, textarea:invalid"); if (first === event.target) setError(`Falta preencher: ${fieldName(first)}.`); }}>
         <fieldset className={styles.personal}><legend>Personalização da festa</legend>
           <label>Tema da festa<input name="theme" required minLength={2} maxLength={120} placeholder="Ex.: Stitch, Safari, Princesas" autoComplete="off" /></label>
           <label>Nome do aniversariante<input name="honoree" required minLength={2} maxLength={120} placeholder="Ex.: Helena" autoComplete="off" /></label>
@@ -49,7 +63,8 @@ export function Checkout() {
           <p>Usamos essas informações no painel e na papelaria personalizada. Com a idade, avisamos no WhatsApp quando o próximo aniversário (ou mêsversário) estiver chegando; dá para desligar em <strong>Minha conta</strong>. Se quiser, depois do pagamento você também pode mandar fotos de referência pelo WhatsApp.</p>
         </fieldset>
         <label>Nome completo<input name="full_name" required minLength={3} maxLength={200} autoComplete="name" /></label><label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-        <label>WhatsApp<input name="phone_e164" type="tel" required maxLength={30} autoComplete="tel" /></label><label>CPF<input name="cpf" required inputMode="numeric" maxLength={14} /></label>
+        <label>WhatsApp<input name="phone_e164" type="tel" inputMode="tel" required maxLength={16} autoComplete="tel" placeholder="(12) 99999-9999" onChange={e => { e.currentTarget.value = maskPhone(e.currentTarget.value); }} /></label>
+        <label>CPF<input name="cpf" required inputMode="numeric" maxLength={14} placeholder="000.000.000-00" aria-describedby="cpf-why" onChange={e => { e.currentTarget.value = maskCpf(e.currentTarget.value); }} /><small id="cpf-why" className={styles.hint}>O Mercado Pago pede o CPF para o Pix e o cartão, e ele também serve para entrar em Minha conta. Veja nossa <Link href="/privacidade" target="_blank">política de privacidade</Link>.</small></label>
         <p>Com estes dados criamos sua conta automaticamente. Depois é só entrar em <strong>Minha conta</strong> com CPF, e-mail ou WhatsApp e um código enviado no seu WhatsApp.</p>
         <label className={styles.checkbox}><input type="checkbox" checked={address} onChange={e => setAddress(e.target.checked)} />Informar endereço de contato</label>
         {address && <fieldset><legend>Endereço de contato</legend><p>Informar endereço não contrata entrega ou altera o valor da locação.</p>{[["postal_code", "CEP"], ["street", "Rua"], ["number", "Número"], ["complement", "Complemento"], ["neighborhood", "Bairro"], ["city", "Cidade"], ["state", "UF"]].map(([name, label]) => <label key={name}>{label}<input name={name} required={name !== "complement"} maxLength={200} /></label>)}</fieldset>}
