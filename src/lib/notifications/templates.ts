@@ -4,7 +4,7 @@ const button = { index: "0", parameterIndex: 1, text: "Ver reserva", baseUrl: "h
 // Exact definitions supplied by the owner from the approved Meta templates.
 // Static headers do not require a header component in the Cloud API payload.
 export const templateRegistry = {
-  zaya_nova_locacao_admin: {
+  zaya_nova_locacao_admin_v2: {
     language: "pt_BR", header: "Nova Locação", event: "BOOKING_CREATED",
     body: ["customer_name", "decoration_name", "event_date", "total_brl", "status", "public_code"], button,
   },

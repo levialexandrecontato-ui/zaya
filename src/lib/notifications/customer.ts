@@ -97,7 +97,7 @@ export async function notifyBooking(code: string, event: BookingEvent, extra: Ex
     if (message && ctx.customer_phone) results.push(await send.built({ recipient: ctx.customer_phone, template: message.template, event: message.event, bookingId: ctx.booking_id, idempotencyKey: key(message.event, ctx.booking_id, ctx.customer_phone, message.extra) }));
   }
   if ((event === "BOOKING_CREATED" || (event === "DEPOSIT_CONFIRMED" && ctx.payment_status === "paid")) && ctx.admin_enabled) {
-    const name = event === "BOOKING_CREATED" ? "zaya_nova_locacao_admin" : "zaya_locacao_confirmada_admin";
+    const name = event === "BOOKING_CREATED" ? "zaya_nova_locacao_admin_v2" : "zaya_locacao_confirmada_admin";
     const fifth = event === "BOOKING_CREATED" ? (ctx.payment_status === "paid" ? "Sinal pago" : "Aguardando sinal") : brl(ctx.deposit_cents);
     const values = [clean(ctx.customer_full_name ?? ctx.customer_name), clean(ctx.items), dateBR(ctx.event_date), brl(ctx.total_cents), fifth, ctx.code];
     for (const phone of [ctx.admin_phone_1, ctx.admin_phone_2]) if (phone) results.push(await send.admin({ recipient: phone, template: name, body: values, publicCode: ctx.code, bookingId: ctx.booking_id, idempotencyKey: key(event, ctx.booking_id, phone) }));
