@@ -95,6 +95,15 @@ export function Header({ products = [] }: { products?: Product[] }) {
     observer.observe(heroLogo);
     return () => observer.disconnect();
   }, []);
+  // Rolou a página: o cabeçalho vira uma barra compacta de vidro fosco, legível sobre qualquer foto.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => { frame = 0; setScrolled(window.scrollY > 24); };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update(); window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, []);
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
   const menuAction = (action: () => void) => {
     closeMenu();
@@ -118,7 +127,7 @@ export function Header({ products = [] }: { products?: Product[] }) {
   const matches = term ? live.filter(product => plain(product.name).includes(term)) : live;
   const theme = query.trim().slice(0, 60);
   const count = cart.items.reduce((n,i) => n+i.quantity,0);
-  return <><header ref={header} className="site-header" data-past-hero={pastHero || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
+  return <><header ref={header} className="site-header" data-past-hero={pastHero || undefined} data-scrolled={scrolled || undefined} role={menuPresent ? "dialog" : undefined} aria-modal={menuPresent || undefined} aria-label={menuPresent ? "Menu de navegação" : undefined}>
     <div className="container header-inner">
       <Link className="brand-link" href="/#inicio" aria-label="Zaya Fest — Início"><Image className="brand-wordmark" src="/images/logo-horizontal.webp" alt="Zaya Fest" width={900} height={189} priority /></Link>
       <nav className="desktop-navigation" aria-label="Menu principal">{navigation.map(([name, href], index) => <a className={index === 0 ? "active" : ""} href={href} key={href}>{name}</a>)}</nav>
