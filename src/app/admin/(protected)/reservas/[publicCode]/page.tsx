@@ -26,7 +26,7 @@ export default async function Reservation({ params }: { params: Promise<{ public
     <section className={r.hero}>
       <div className={r.rowTop}><h1>{b.code}</h1><StatusPill status={b.statusKey} /></div>
       <p className={r.heroDate}><CalendarDays size={18} aria-hidden="true" />Festa em <strong>{reservationDate(b.eventDate)}</strong></p>
-      {result.personalization ? <p className={r.heroTheme}>🎈 Tema: <strong>{result.personalization.theme}</strong>{result.personalization.honoree && <> · Nome: <strong>{result.personalization.honoree}</strong></>}</p> : <p className={r.heroTheme}>Tema ainda não informado no site (combinar pelo WhatsApp).</p>}
+      {result.personalization ? <p className={r.heroTheme}>🎈 Tema: <strong>{result.personalization.theme}</strong>{result.personalization.honoree && <> · Nome: <strong>{result.personalization.honoree}</strong></>}{result.personalization.honoree_age !== null && <> · Idade: <strong>{result.personalization.honoree_age} {result.personalization.honoree_age_unit === "meses" ? (result.personalization.honoree_age === 1 ? "mês" : "meses") : (result.personalization.honoree_age === 1 ? "ano" : "anos")}</strong></>}{result.personalization.reminders_opt_in && <> · 🔔 aceita lembretes</>}</p> : <p className={r.heroTheme}>Tema ainda não informado no site (combinar pelo WhatsApp).</p>}
       <p className={r.heroItems}>{result.items.map(i => i.quantity > 1 ? `${i.quantity}× ${i.name_snapshot}` : i.name_snapshot).join(" + ") || "Sem itens registrados"}</p>
       <dl className={r.money}><div><dt>Total</dt><dd>{money(b.total)}</dd></div><div><dt>Recebido</dt><dd>{money(paid)}</dd></div><div><dt>Falta</dt><dd>{money(Math.max(0, b.total - paid))}</dd></div></dl>
     </section>

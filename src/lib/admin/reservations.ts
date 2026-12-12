@@ -130,8 +130,8 @@ export async function reservationDetail(code: string) {
   const audit = await db.from("audit_logs").select("action,entity_type,metadata,actor_type,created_at").in("entity_id", entityIds).order("created_at", { ascending: false }).limit(100);
   if (audit.error) return { kind: "unavailable" as const };
   // Tema e nome informados no site (tabela nova, fora dos tipos gerados).
-  const personal = await (db as unknown as SupabaseClient).from("booking_personalizations").select("theme,honoree").eq("booking_id", b.id).maybeSingle();
-  const personalization = personal.error || !personal.data ? null : personal.data as { theme: string; honoree: string | null };
+  const personal = await (db as unknown as SupabaseClient).from("booking_personalizations").select("theme,honoree,honoree_age,honoree_age_unit,reminders_opt_in").eq("booking_id", b.id).maybeSingle();
+  const personalization = personal.error || !personal.data ? null : personal.data as { theme: string; honoree: string | null; honoree_age: number | null; honoree_age_unit: "anos" | "meses" | null; reminders_opt_in: boolean };
   const exception = await db.rpc("admin_checkout_exception", { p_code: code });
   if (exception.error) return { kind: "unavailable" as const };
   const operational = exception.data && typeof exception.data === "object" && !Array.isArray(exception.data) && typeof exception.data.key === "string" ? exception.data.key : null;

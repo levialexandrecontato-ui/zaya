@@ -42,7 +42,9 @@ button:disabled { cursor: default; }
 button, a, input { touch-action: manipulation; }
 /* Contorno de foco só aparece para quem navega pelo teclado (Tab); toque e clique nunca mostram */
 :focus, :focus-visible { outline: none; }
-html[data-teclado] button:focus-visible, html[data-teclado] a:focus-visible, html[data-teclado] input:focus-visible, html[data-teclado] summary:focus-visible, html[data-teclado] select:focus-visible, html[data-teclado] textarea:focus-visible { outline: 3px solid var(--foreground); outline-offset: 5px; }
+html[data-teclado] button:focus-visible, html[data-teclado] a:focus-visible, html[data-teclado] summary:focus-visible { outline: 3px solid var(--foreground); outline-offset: 5px; }
+/* Campos: sem contorno grosso; só a borda escurece de leve. */
+input:focus, select:focus, textarea:focus { outline: none; }
 img { object-fit: cover; }
 h1, h2, h3, p { margin: 0; }
 h1, h2 { font-family: var(--font-display); font-weight: 300; color: var(--foreground); letter-spacing: -.04em; text-wrap: balance; }
