@@ -733,3 +733,9 @@ body:has(.pdp-cta-bar) .site-footer { padding-bottom: 104px; }
   .site-header[data-scrolled] .brand-link { opacity: 1; visibility: visible; transform: none; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) { .site-header, .header-inner, .site-header .menu-toggle, .site-header .mobile-cart, .brand-wordmark { transition: none; } }
+.footer-company { color: var(--muted); font-size: .78rem !important; margin-top: 6px !important; }
+.footer-policies { border-top: 1px solid var(--border); padding-block: 12px; }
+.footer-policies nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .85rem; }
+.footer-policies a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.social-placeholders small { overflow-wrap: anywhere; }
+.legal-updated { color: var(--muted); font-size: .85rem; margin-top: -6px; }

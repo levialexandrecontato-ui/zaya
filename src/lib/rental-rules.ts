@@ -8,5 +8,5 @@ export const rentalRules = [
   { title: "Retirada", text: `No dia da festa, com horário combinado pelo WhatsApp. Ficamos no bairro ${PICKUP_AREA}; o endereço exato chega no seu WhatsApp 1 dia antes da festa.` },
   { title: "Devolução", text: "Em até 1 dia depois da festa, no mesmo endereço, com horário combinado." },
   { title: "Cuidados", text: "Confira as peças na retirada e devolva tudo limpo e completo, do jeitinho que recebeu." },
-  { title: "Mudou algo?", text: "Precisa trocar a data ou cancelar? Fale com a gente pelo WhatsApp com pelo menos 10 dias de antecedência." },
+  { title: "Mudou algo?", text: "Trocas de data com pelo menos 10 dias de antecedência, pelo WhatsApp. Cancelou até 7 dias depois do pagamento? O sinal volta inteiro; depois disso, metade. Veja a política de cancelamento no rodapé." },
 ] as const;
