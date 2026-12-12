@@ -26,6 +26,7 @@ export function Checkout() {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     const customer: Record<string, unknown> = Object.fromEntries(["full_name", "email", "phone_e164", "cpf"].map(k => [k, form.get(k)]));
     if (address) customer.address = Object.fromEntries(["postal_code", "street", "number", "complement", "neighborhood", "city", "state"].map(k => [k, form.get(k)]));
+    if (form.get("age_unit") === "meses" && Number(form.get("age")) > 11) { setError("Para bebês, a idade vai de 0 a 11 meses. A partir de 12 meses, escolha anos."); return; }
     setBusy(true); setError("");
     const personalization = { theme: String(form.get("theme") ?? ""), honoree: String(form.get("honoree") ?? ""), age: String(form.get("age") ?? ""), ageUnit: String(form.get("age_unit") ?? "anos") };
     try { const result = await request("/api/cart/bookings", { items, date: chosenDate, customer, personalization }); if (result.review) { setQuote(result.review); throw new Error("A disponibilidade ou os valores mudaram. Confira seu carrinho antes de continuar."); }
@@ -43,8 +44,8 @@ export function Checkout() {
       {step === "summary" ? <button className="button-primary" disabled={!ready} onClick={() => setStep("data")}>Continuar para meus dados</button> : <form onSubmit={create} className={styles.form}>
         <fieldset className={styles.personal}><legend>Personalização da festa</legend>
           <label>Tema da festa<input name="theme" required minLength={2} maxLength={120} placeholder="Ex.: Stitch, Safari, Princesas" autoComplete="off" /></label>
-          <label>Nome do aniversariante <small>(opcional)</small><input name="honoree" maxLength={120} placeholder="Ex.: Helena" autoComplete="off" /></label>
-          <div className={styles.ageRow}><label>Idade <small>(opcional)</small><input name="age" type="number" inputMode="numeric" min={0} max={120} placeholder="Ex.: 5" /></label><label>&nbsp;<select name="age_unit" defaultValue="anos" aria-label="Anos ou meses"><option value="anos">anos</option><option value="meses">meses</option></select></label></div>
+          <label>Nome do aniversariante<input name="honoree" required minLength={2} maxLength={120} placeholder="Ex.: Helena" autoComplete="off" /></label>
+          <div className={styles.ageRow}><label>Idade<input name="age" type="number" required inputMode="numeric" min={0} max={120} placeholder="Ex.: 5" /></label><label>&nbsp;<select name="age_unit" defaultValue="anos" aria-label="Anos ou meses"><option value="anos">anos</option><option value="meses">meses</option></select></label></div>
           <p>Usamos essas informações no painel e na papelaria personalizada. Com a idade, avisamos no WhatsApp quando o próximo aniversário (ou mêsversário) estiver chegando; dá para desligar em <strong>Minha conta</strong>. Se quiser, depois do pagamento você também pode mandar fotos de referência pelo WhatsApp.</p>
         </fieldset>
         <label>Nome completo<input name="full_name" required minLength={3} maxLength={200} autoComplete="name" /></label><label>E-mail<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
