@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 import { PICKUP_AREA } from "@/lib/rental-rules";
 
-export const metadata: Metadata = { title: "Termos de locação | Zaya Fest", description: "Como funciona a locação de kits de decoração da Zaya Fest: reserva, pagamento, retirada e devolução." };
+export const metadata: Metadata = { title: "Termos de locação", description: "Como funciona a locação de kits de decoração da Zaya Fest: reserva, pagamento, retirada e devolução." , alternates: { canonical: "/termos" } };
 
 export default function Terms() {
   return <LegalPage title="Termos de locação" updated="12 de dezembro de 2026">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
 
-export const metadata: Metadata = { title: "Política de privacidade | Zaya Fest", description: "Quais dados a Zaya Fest usa nas reservas, para quê e como pedir a exclusão." };
+export const metadata: Metadata = { title: "Política de privacidade", description: "Quais dados a Zaya Fest usa nas reservas, para quê e como pedir a exclusão." , alternates: { canonical: "/privacidade" } };
 
 // Linguagem simples, só com o que o site realmente coleta e faz.
 export default function Privacy() {

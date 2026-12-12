@@ -739,3 +739,14 @@ body:has(.pdp-cta-bar) .site-footer { padding-bottom: 104px; }
 .footer-policies a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 .social-placeholders small { overflow-wrap: anywhere; }
 .legal-updated { color: var(--muted); font-size: .85rem; margin-top: -6px; }
+
+/* Perguntas frequentes */
+.faq { padding-block: 48px; display: grid; gap: 10px; }
+.faq h2 { font-family: var(--font-condensed); font-weight: 400; font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1; text-transform: uppercase; max-width: 22ch; }
+.faq-list { display: grid; gap: 10px; margin-top: 10px; }
+.faq details { border: 1px solid var(--border, #ead7c3); border-radius: 18px; background: rgb(255 255 255 / .6); }
+.faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 56px; padding: 14px 18px; font-weight: 600; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; font-size: 1.4rem; line-height: 1; color: var(--primary, #d61f26); transition: transform .2s var(--ease); }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: 0; padding: 0 18px 16px; color: var(--muted); line-height: 1.55; }

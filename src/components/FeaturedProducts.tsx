@@ -20,7 +20,7 @@ export function ProductCard({ product, items = [], index = 0, total = 1, isAddon
   const count = itemCount(items);
   return <article className="product-card" data-category-id={product.categoryId} id={`produto-${product.id}`}>
     <Link className="product-photo" href={`/decoracoes/${product.slug}`} transitionTypes={["nav-forward"]} aria-label={`Ver detalhes de ${product.name}`}>
-      {photo ? <ViewTransition name={`kit-${product.id}`} share="kit-photo" default="none"><Image src={photo.src} alt={photo.altText} fill sizes="(max-width: 767px) 80vw, 360px" /></ViewTransition> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={56} /></span>}
+      {photo ? <ViewTransition name={`kit-${product.id}`} share="kit-photo" default="none"><Image src={photo.src} alt={photo.altText || `${product.name}: decoração de festa para alugar em Jacareí`} fill sizes="(max-width: 767px) 80vw, 360px" /></ViewTransition> : <span className="photo-placeholder" aria-hidden="true"><PartyPopper size={56} /></span>}
     </Link>
     {count > 1 && <span className="product-badge glass-dark">{count} itens</span>}
     {!isAddon && (tableIncluded(items) ? <span className="table-note table-yes">Mesa inclusa</span> : tableNotIncluded(items) && <span className="table-note">Mesa não inclusa</span>)}
